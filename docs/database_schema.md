@@ -2,7 +2,7 @@
 
 **Base local:** `data/mtg_standard_analyst.sqlite3`  
 **Implementación:** `src/database.py`  
-**Estado:** esquema implementado para el MVP.
+**Estado:** esquema del MVP ampliado con importación local posterior de encuentros suizos.
 
 Esta guía describe las tablas SQLite que usa la aplicación. La base se crea y actualiza automáticamente al iniciar Streamlit. Los CSV/JSON locales son la fuente de importación; esta base es el almacenamiento que consulta el dashboard. Los archivos de datos y la base permanecen localmente y están excluidos de Git.
 
@@ -13,6 +13,10 @@ tournaments 1 ─── N decks 1 ─── N deck_cards
      │
      ├────────── N tournament_sources
      └────────── 0..1 card_sources
+
+tournaments 1 ─── N tournament_players
+     └────────── 0..1 match_sources 1 ─── N matches
+                                      matches ─── tournament_players (dos lados)
 ```
 
 Un torneo tiene varias listas. Cada lista es una instancia concreta de un jugador en ese torneo, identificada por `(tournament_id, deck_id)`. Las cartas pertenecen a esa instancia; compartir arquetipo no combina listas.
@@ -95,3 +99,54 @@ La clave primaria es `(tournament_id, source_path)`. Puede haber más de un arch
 - Los índices de `decks.player`, `decks.archetype` y `deck_cards.card_name` ayudan a consultas por esos campos.
 
 Consulta la [guía de datos](../data/README.md) para ver el formato de entrada y la [guía de entrega](local_delivery.md) para arrancar o trasladar una instalación con su base local.
+
+## Encuentros suizos (extensión posterior al MVP)
+
+El importador de `data/matches/*.csv` crea estas tablas. La sincronización de metadatos de la raíz ocurre antes que la de encuentros, de modo que se pueden verificar el torneo y los deck IDs presentes. Esta extensión almacena capturas de cruces jugados publicados; no infiere byes, abandonos ni partidos ausentes.
+
+### `tournament_players`
+
+Una fila por login ID publicado en cada torneo. Los login IDs pertenecen a la identidad del jugador en MyMTGO y no se fusionan entre eventos.
+
+| Columna | Tipo | Significado |
+|---|---|---|
+| `tournament_id` | TEXT, parte de PK y FK | Evento del participante. |
+| `login_id` | TEXT, parte de PK | ID de jugador publicado por MyMTGO. |
+| `player_name` | TEXT | Nombre visible en la fuente de encuentros. |
+
+Clave primaria: `(tournament_id, login_id)`. Un jugador sin lista local sigue registrado aquí y puede participar en `matches`.
+
+### `matches`
+
+Una fila por cruce jugado, no una fila por lado. La clave primaria es `(tournament_id, phase, round, player_a_login_id, player_b_login_id)`. Los dos login IDs se almacenan en orden canónico lexicográfico; el importador normaliza la orientación, marcador y ganador antes de guardar. La restricción impide guardar el mismo cruce dos veces con orientación invertida.
+
+| Columna | Tipo | Significado |
+|---|---|---|
+| `tournament_id` | TEXT, parte de PK y FK | Evento común de la ronda, los jugadores y la fuente. |
+| `phase` | TEXT | Fase; la fuente actual se limita a `swiss`. |
+| `round` | INTEGER | Número de ronda, mayor que cero. |
+| `player_a_login_id`, `player_b_login_id` | TEXT | Participantes en orden canónico. Cada par referencia `tournament_players` dentro del mismo torneo. |
+| `player_a_deck_id`, `player_b_deck_id` | TEXT | Deck IDs locales opcionales, vacíos si no se verificó lista publicada. |
+| `player_a_archetype`, `player_b_archetype` | TEXT | Etiqueta original de la lista local vinculada; vacía si no hay vínculo. |
+| `player_a_games_won`, `player_b_games_won` | INTEGER | Juegos ganados por cada lado del cruce. No son el resultado del torneo ni el número de partidos ganados. |
+| `result` | TEXT | Ganador del encuentro en la orientación canónica: `player_a_win` o `player_b_win`. |
+
+Los deck IDs y arquetipos se comprueban contra `decks` en el mismo torneo durante la importación, pero no tienen clave foránea. Esa elección conserva los cruces si una reimportación posterior elimina una lista; los resultados siguen siendo datos de encuentros y no desaparecen en cascada. Los arquetipos se copian como etiquetas de fuente/locales de esa lista en ese momento; las etiquetas manuales se aplican al análisis posterior.
+
+### `match_sources`
+
+Una fila por torneo para el snapshot de encuentros actualmente aceptado.
+
+| Columna | Tipo | Significado |
+|---|---|---|
+| `tournament_id` | TEXT, PK y FK | Evento del snapshot. |
+| `source_path` | TEXT | Ruta relativa bajo `data/`, normalmente `matches/<archivo>.csv`. |
+| `snapshot_hash` | TEXT | Huella del contenido canónico aceptado, independiente del orden/orientación de las filas. |
+| `source_url` | TEXT | MyMTGO, fuente de los cruces. |
+| `official_event_url` | TEXT | Referencia oficial del evento; no es la fuente de las filas suizas. |
+| `match_count` | INTEGER | Número de cruces aceptados para este torneo. |
+| `imported_at` | TEXT | Hora UTC de la última importación aceptada. |
+
+Cada archivo de encuentros se valida entero antes de escribir. Todas sus filas y torneos se guardan en una única transacción; si hay error de validación o escritura, no se publica ninguna parte de ese archivo. Snapshots idénticos no duplican filas. Dos archivos locales con snapshots contradictorios para el mismo evento se rechazan completos. Una versión modificada del mismo `source_path` reemplaza el snapshot en una transacción; una ruta distinta no puede sustituir una fuente existente si el contenido difiere. Los archivos independientes se procesan por separado.
+
+Los cruces están persistidos, pero el cálculo de Win Rate por arquetipo y filtros todavía no está conectado al dashboard. La columna conserva «Sin datos» hasta que esa tarea analítica se implemente y valide.

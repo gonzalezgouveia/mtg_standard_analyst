@@ -15,6 +15,7 @@
 - Conserva las etiquetas manuales aunque una lista desaparezca en la nueva versión; marca la etiqueta como huérfana para revisión, no la elimines en silencio.
 - La carga automática desde `data/` y el almacenamiento SQLite local están implementados. Los archivos inválidos o en conflicto deben reportarse sin sobrescribir registros válidos.
 - Los CSV/JSON de metadatos se guardan en la raíz de `data/`; los CSV de cartas solo se cargan desde `data/examples/` y `data/cards/` cuando terminan en `_cards.csv`. No interpretes esos archivos como torneos.
+- Los CSV de encuentros suizos solo se cargan desde `data/matches/`, después de los metadatos. Cada archivo se valida entero y se aplica en una transacción por archivo; los cruces tienen participantes y procedencia por torneo. No inventes byes/ausencias ni confundas el marcador de juegos con el resultado del encuentro. El Win Rate agregado sigue pendiente y no habilita descarga remota o automatización.
 - La base se crea en `data/mtg_standard_analyst.sqlite3`, que está excluida de Git. El importador manual del panel guarda el archivo validado en `data/` para conservarlo y cargarlo en futuros inicios.
 - El MVP local está cerrado. El piloto, la base SQLite, las etiquetas y el ZIP de entrega se mantienen fuera de Git.
 - La consulta remota, la automatización, el acceso público y el rediseño visual están fuera del MVP. No amplíes el alcance sin una decisión del propietario.

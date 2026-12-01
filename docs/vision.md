@@ -40,6 +40,7 @@ Unificar datos de torneos publicados, limpiarlos, clasificarlos y transformarlos
 - Publicación web o acceso público.
 
 ### Evolución posterior
+- Importación local de capturas publicadas de encuentros suizos, con procedencia por evento; analizar resultados por arquetipo y Win Rate solo después de validar cobertura, orientación, vínculos de listas y denominadores. No implica descarga remota ni automatización de red.
 - Actualización diaria programada reutilizando la lógica de sincronización manual.
 - Publicación web con consultas públicas y operaciones administrativas protegidas.
 - Pestaña «Histórico de Standard» con visualizaciones resumidas por periodos, sin detalle exhaustivo de mazos.

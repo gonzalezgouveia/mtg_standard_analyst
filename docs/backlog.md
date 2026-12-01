@@ -72,6 +72,36 @@ Una prueba de Streamlit confirmó que una etiqueta manual se conserva cuando des
 - Preservar las etiquetas manuales existentes durante la transición o migrarlas con sus claves actuales.
 - No inventar datos de cartas cuando la fuente no proporcione listas completas.
 
+### DAT-004 — Importar y persistir encuentros suizos (P1, posterior al MVP)
+
+**Estado:** Importador local implementado y piloto de 635 encuentros aplicado a SQLite. La agregación analítica y la columna Win Rate siguen pendientes.
+
+**Alcance:** importar snapshots CSV desde `data/matches/` después de sincronizar los metadatos de la raíz. Guardar participantes por torneo, encuentros por torneo/fase/ronda y procedencia local. Cada cruce se guarda una vez por pareja canónica de login IDs; marcador de juegos y resultado del encuentro son campos distintos. Los deck IDs y arquetipos se vinculan solo cuando se verifican contra las listas de ese torneo. Los rivales sin lista local siguen contando como participantes y los encuentros sobreviven a la retirada/reimportación de una lista.
+
+**Criterios comprobados para el importador y el piloto:**
+- El CSV completo, incluido cualquier cruce opcional de lista, se valida antes de una única transacción por archivo y se rechaza completo si una fila falla.
+- Snapshots idénticos no duplican filas; los conflictos con otra fuente o snapshots contradictorios se informan y rechazan; archivos válidos independientes se procesan por separado.
+- Un error de validación conserva los encuentros aceptados previamente.
+- El piloto contiene 635 cruces: 122 Challenge (6 rondas) y 513 Showcase (8 rondas), 64 listas vinculadas y 438 participaciones desde esas listas. Suizo publicado por MyMTGO; Top 8 de MTGO queda fuera del CSV.
+- Win Rate agregado por arquetipo aún no se calcula. No usar marcador de juegos como resultado del encuentro, ni trasladar etiqueta de una lista/jugador a otra. Aplicar las etiquetas manuales vigentes al calcular en una tarea posterior.
+
+**Límites:** son cruces jugados publicados, no un registro exhaustivo de todos los participantes. No se inventan byes, abandonos, rondas ausentes ni eliminatorias. Los login IDs son identificadores de MyMTGO y no se fusionan entre torneos. Esta tarea no habilita descarga remota o automatización de red.
+
+### ANA-004 — Win Rate suizo por arquetipo (P1, pendiente)
+
+**Estado:** Pendiente. Depende de los encuentros persistidos por [DAT-004](#dat-004--importar-y-persistir-encuentros-suizos-p1-posterior-al-mvp) y alimenta la columna Win rate de [DASH-004](#dash-004--rediseño-del-dashboard-local-iteración-aprobada). No marcar como implementada hasta completar los criterios y su verificación.
+
+**Alcance:** calcular y mostrar en Presencia el resultado agregado de las listas por arquetipo para los filtros temporales y de tipo de torneo vigentes. Usar solo cruces suizos importados con rival y resultado decisivo. Determinar el arquetipo efectivo desde la lista del jugador en ese torneo, respetando las etiquetas manuales vigentes y comprobando el vínculo activo de la lista; no inferir el arquetipo del rival ni trasladar un arquetipo global por jugador. Una lista vinculada cuenta su propio resultado aunque no se conozca el mazo rival. Si ambas listas de un cruce están vinculadas y comparten arquetipo, el resultado aporta una observación por cada lista a la métrica general de ese arquetipo; no se calcula un análisis por emparejamientos.
+
+**Criterios de aceptación:**
+- El Win Rate de cada arquetipo es `victorias / (victorias + derrotas)`, agregado sobre los encuentros decisivos de las listas vinculadas seleccionadas; mostrar también el número de encuentros/resultados decisivos usado.
+- Empates se muestran aparte y no entran en el denominador. Cruces sin rival se excluyen. La ausencia de lista del rival no excluye el resultado de una lista conocida.
+- Si ningún resultado decisivo da una base para el arquetipo en los filtros activos, mostrar «Sin datos», nunca cero.
+- Mostrar cobertura como torneos con datos de encuentros utilizables frente a torneos de la selección y señalar cuando falten datos de encuentros en parte de esa selección.
+- Los filtros de fecha y tipo de torneo son los mismos que los de Presencia y usan la fecha del torneo.
+- En una consulta o muestra que aísle los dos torneos del piloto, con las etiquetas originales de Jund, comprobar 26 victorias, 10 derrotas, 36 resultados decisivos y 72,2 %.
+- Conservar la métrica enfocada en resultados de listas: no deduplicar el resultado cuando las dos listas vinculadas del mismo arquetipo aportan cada una su resultado.
+
 ### DAT-001 — Modelo y calidad de datos (P0)
 **Aceptación:**
 - Almacena datos normalizados en SQLite con referencia a la fuente y momento de importación.
@@ -162,6 +192,26 @@ Permitir que el propietario revise la etiqueta publicada de cada mazo y le asign
 - No inferir subarquetipos automáticamente; la división requiere revisar listas completas o disponer de criterios verificables.
 
 **Dependencia y prioridad:** evolución posterior al MVP. La muestra incluye listas completas de los 32 mazos publicados de este evento, pero no todas las 52 participaciones; cualquier división manual debe basarse en revisar las cartas de cada lista y dejar claro ese límite de cobertura.
+
+### DASH-004 — Rediseño del dashboard local (iteración aprobada)
+
+**Objetivo:** facilitar la preparación de torneos desde el dashboard local.
+
+**Estado:** La vista local implementa las pestañas **Presencia** y **Evolución**, tabla de **Meta Share** y **Top 8**, ficha de arquetipo con cartas y Win Rate aplazado. La importación de encuentros está cubierta en DAT-004; el análisis de Win Rate sigue pendiente.
+
+**Alcance aprobado:** mantener Streamlit, SQLite y Plotly en Evolución. Presencia es la pestaña inicial e incluye una tabla seleccionable con Arquetipo, Meta Share, Listas en Top 8, % de sus listas en Top 8 y Win rate; ordena por Meta Share descendente y desempate alfabético estable. Una fila por arquetipo, incluyendo «Sin etiquetar», y Meta Share sobre todas las listas publicadas en los filtros activos. Listas en Top 8 muestra «N de D» usando solo listas con puesto comparable en ese arquetipo; su porcentaje es una columna numérica ordenable y queda sin datos cuando no hay base comparable. Top 8 cuenta únicamente puestos finales explícitos del 1 al 8, sin inferir resultados de formatos ambiguos. Se aclara junto a la tabla que puestos faltantes/no comparables se excluyen del denominador y, al seleccionar un arquetipo afectado, se indica cuántas listas quedan excluidas. Para el piloto completo, Jund Sacrifice debe mostrar 3 de 17, 17,6 % y Meta Share 8,9 %. Win rate permanece «Sin datos» hasta conectar el análisis por arquetipo y filtros con los encuentros de DAT-004; los partidos están persistidos, pero no se completó el cálculo en esta iteración. La selección abre en la misma vista una ficha del arquetipo con la lista con cartas de mejor puesto numérico disponible en los filtros, mostrando posición, fecha, torneo, jugador cuando conste y cantidades por zona. Conserva filtros, etiquetado manual, importador y Evolución. La cobertura de participantes y el detalle general de listas no aparecen en Presencia.
+
+**Criterios de aceptación:**
+- La tabla tiene exactamente cinco columnas visibles, una fila por arquetipo, orden descendente por Meta Share y desempate estable; «Sin etiquetar» está visible y en el denominador.
+- Meta Share se calcula sobre todas las listas publicadas de los filtros activos.
+- Listas en Top 8 muestra el recuento y denominador comparable como «N de D». El porcentaje se puede ordenar numéricamente; sin puestos comparables muestra «Sin datos», nunca cero.
+- Top 8 incluye solo posiciones finales explícitas del 1 al 8. Se excluyen del denominador los puestos faltantes o no comparables y se informa el total excluido para el arquetipo seleccionado.
+- Con el piloto completo, Jund Sacrifice muestra 3 de 17, 17,6 % y Meta Share 8,9 %.
+- Win rate indica «Sin datos» hasta implementar su agregación sobre los encuentros; no sustituir el cálculo por puesto, victoria de torneo o cero.
+- La selección abre una ficha en Streamlit con la lista de puesto numérico mejor clasificada que tenga cartas estructuradas dentro de los filtros; el orden de desempate es fecha más reciente y claves estables.
+- La ficha etiqueta el logro con puesto real, fecha, torneo y jugador si existe, y muestra cantidades de cartas del mazo principal y banquillo. Si no hay lista comparable con cartas, lo indica explícitamente.
+- La selección usa el arquetipo mostrado, incluidas etiquetas manuales, y las cartas se unen por `(tournament_id, deck_id)`.
+- Presencia no muestra el panel de cobertura ni el detalle general de listas. Se conservan filtros, etiquetado manual, importador y Evolución.
 
 ## Descubrimiento pendiente para una fase posterior
 

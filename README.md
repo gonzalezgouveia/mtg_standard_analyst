@@ -2,7 +2,7 @@
 
 Herramienta local para ayudarte a preparar torneos de Magic: The Gathering Standard mediante el análisis de listas publicadas. El MVP usa SQLite como almacenamiento relacional persistente e importa CSV/JSON desde `data/`. El dashboard incluye filtros por fecha y tipo, presencia de arquetipos, cobertura de participantes y evolución por fecha.
 
-El piloto local reúne 190 listas publicadas de seis torneos de MTGO celebrados del 20 al 24 de noviembre de 2026. Incluye cartas estructuradas para las 32 listas del torneo original. El backlog recoge las comprobaciones del dashboard completadas con el piloto y una base de prueba separada. La aplicación muestra la última importación aceptada para los torneos seleccionados. Los archivos de datos se mantienen localmente y no se versionan con Git. La consulta remota, la publicación web y el rediseño visual se dejan para etapas posteriores.
+El piloto local reúne 190 listas publicadas de seis torneos de MTGO celebrados del 20 al 24 de noviembre de 2026. Incluye cartas estructuradas para las 32 listas del torneo original y 635 encuentros suizos publicados para dos eventos del 20 y 21 de noviembre. La interfaz local organiza Presencia y Evolución en pestañas; Presencia incluye Meta Share, Top 8 y una ficha de arquetipo con cartas. Win Rate sigue pendiente de análisis agregado, aunque sus cruces ya están persistidos. El backlog recoge los límites y la verificación de datos. Los archivos de datos se mantienen localmente y no se versionan con Git. La consulta remota y la publicación web siguen fuera de alcance.
 
 ## Requisitos y ejecución
 
@@ -16,7 +16,9 @@ python -m venv .venv
 
 Al iniciar, la aplicación valida los archivos CSV/JSON de torneos en `data/` y los sincroniza con la base SQLite local. Los archivos de cartas con sufijo `_cards.csv` se leen desde `data/examples/` o `data/cards/`. La importación del panel lateral guarda el archivo validado en `data/` y lo sincroniza con la base.
 
-Las etiquetas manuales se persisten en `data/archetype_labels.json`. SQLite normaliza torneos, listas y cartas; el total de participantes se almacena una sola vez por torneo. Los CSV, JSON, bases de datos y demás datos dentro de `data/` se excluyen de Git; solo se versiona `data/README.md`. Por tanto, al clonar el repositorio hay que añadir los propios archivos locales de torneo si se quieren ver datos.
+Los snapshots de encuentros se leen desde `data/matches/`, después de los metadatos de torneos, y se validan y guardan por archivo en SQLite. El formato, la procedencia y sus límites están en [`data/matches/README.md`](data/matches/README.md). No se descargan partidos de la red.
+
+Las etiquetas manuales se persisten en `data/archetype_labels.json`. SQLite normaliza torneos, listas, cartas y encuentros; el total de participantes se almacena una sola vez por torneo. Los CSV, JSON, bases de datos y demás datos dentro de `data/` se excluyen de Git; se versionan las guías `data/README.md` y `data/matches/README.md`. Por tanto, al clonar el repositorio hay que añadir los propios archivos locales de torneo y encuentros si se quieren ver datos.
 
 ## Documentación del proyecto
 

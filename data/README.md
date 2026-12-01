@@ -1,6 +1,6 @@
 # Formato de importación
 
-El contenido de esta carpeta es local y Git lo ignora, excepto este README. CSV, JSON, archivos SQLite, etiquetas manuales y otros datos no se suben al repositorio. Cada persona debe conservar aquí sus datos locales; las muestras de prueba documentadas no forman parte de una clonación nueva.
+El contenido de esta carpeta es local y Git lo ignora, excepto esta guía y `matches/README.md`. CSV, JSON, archivos SQLite, etiquetas manuales y otros datos no se suben al repositorio. Cada persona debe conservar aquí sus datos locales; las muestras de prueba documentadas no forman parte de una clonación nueva.
 
 Los datos se obtienen manualmente y se guardan como CSV UTF-8 o JSON que contenga una lista de objetos; cada fila/objeto representa una lista publicada de un torneo. Al iniciar, la aplicación incorpora archivos compatibles de la raíz de esta carpeta a SQLite; esa base es el almacenamiento operativo persistente. CSV de cartas separados se leen desde `examples/` o `cards/` si sus nombres terminan en `_cards.csv`. La consulta remota y la importación directa de HTML no forman parte del alcance actual.
 
@@ -51,3 +51,11 @@ En el archivo completo del ejemplo, el valor `52` se repite en las 32 filas publ
   }
 ]
 ```
+
+## Encuentros suizos
+
+Los snapshots CSV de encuentros se guardan en `data/matches/`; al arrancar, la aplicación primero sincroniza los metadatos de la raíz y después valida e importa cada CSV de esta subcarpeta a SQLite. Un archivo puede contener varios torneos: se valida completo y todos sus eventos se aplican en una única transacción. Un archivo inválido, con enlaces de lista no verificables o en conflicto se rechaza completo; los archivos independientes válidos siguen su propio proceso. Una reimportación idéntica no duplica partidos. Un cambio del snapshot en la misma ruta se aplica como reemplazo transaccional; una fuente distinta no puede sustituir silenciosamente la fuente ya registrada.
+
+El formato actual está documentado en [`matches/README.md`](matches/README.md). Cada cruce se guarda una vez con los login IDs de MyMTGO en orden canónico, ronda y fase. Los dos marcadores de juegos y el resultado del encuentro son datos separados. Los participantes siempre se registran aunque su lista no esté publicada. Los deck IDs y arquetipos se vinculan solo cuando coinciden con la lista local del mismo torneo; son referencias opcionales sin clave foránea a `decks`, para que reimportar o retirar un snapshot de listas no borre los resultados. El total de partidos importados no representa byes, abandonos ni el cuadro eliminatorio.
+
+La tabla de encuentros no alimenta todavía la columna **Win Rate**: el cálculo agregado por arquetipo y filtros está pendiente. Por tanto, esa columna sigue mostrando «Sin datos» hasta una tarea posterior.

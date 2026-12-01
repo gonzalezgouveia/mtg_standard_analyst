@@ -1,6 +1,6 @@
 # Diario de aprendizaje — MTG Standard Metagame
 
-**Versión:** 0.7 · **Inicio:** 21/11/2026 · **Actualizado:** 25/11/2026
+**Versión:** 0.8 · **Inicio:** 21/11/2026 · **Actualizado:** 01/12/2026
 
 Este documento registra brevemente qué hacemos, qué aprendemos y cómo colaboramos con la IA. Se actualizará al cerrar cada fase o hito importante. Los estados son orientativos y podrán cambiar.
 
@@ -273,6 +273,20 @@ Este documento registra brevemente qué hacemos, qué aprendemos y cómo colabor
 **Papel de la IA:** Preparó tres borradores repo-locales: `verification-before-completion`, adaptación atribuida de obra/superpowers; `revisar-importacion-torneos`; y `revisar-analisis-metajuego`. El propietario los revisó y considera adecuados para usarlos más adelante. No se han probado formalmente y no son obligatorios.
 
 **Resultado y siguiente paso:** Se añadió una nota mínima a `AGENTS.md` para que Codex considere las skills cuando encajen y permita selección explícita sin asumir invocación automática. El MVP y su alcance no cambian; las skills no añaden funciones a la aplicación. Si el propietario decide adoptarlas en tareas futuras, evaluar su activación y seguimiento con ejemplos positivos, explícitos y negativos.
+
+### Entrada 022 — Persistencia local de encuentros suizos (01/12/2026)
+
+**Estado:** Importador implementado y piloto aplicado a la base local; Win Rate agregado pendiente.
+
+**Qué hicimos:** Añadimos entidades SQLite para jugadores por torneo, encuentros y snapshot/procedencia. El arranque procesa `data/matches/` después de los metadatos de la raíz. Cada archivo se valida completo y se aplica en una transacción; cada partido se guarda una sola vez con IDs canónicos. Los marcadores de juegos y el ganador del encuentro se conservan por separado. Los enlaces a listas se comprueban, pero quedan opcionales para que un cambio de snapshot de listas no elimine resultados.
+
+**Qué aprendimos:** Un rival publicado sin lista local debe seguir participando en los cruces almacenados. Los IDs de MyMTGO distinguen jugadores dentro del evento y no sirven para fusionarlos entre torneos. La base permite conservar resultados suizos, pero el cálculo de Win Rate por arquetipo y filtros exige una tarea analítica aparte; la interfaz continúa mostrando «Sin datos».
+
+**Datos y fuente:** El snapshot de MyMTGO contiene 122 cruces suizos del Standard Challenge del 20 de noviembre (ID local `standard-challenge-32-2026-11-2012858925`) y 513 del Showcase del 21 de noviembre (`standard-showcase-challenge-2026-11-2112858912`). Son 635 cruces, 64 listas vinculadas y 438 participaciones desde esas listas. El cuadro Top 8 oficial sirve solo como contraste y no se importó como filas. No se inventan byes, abandonos ni partidos no publicados.
+
+**Verificación:** Antes de escribir la base local se comprobó su integridad y se guardó una copia SQLite consistente en `data/.backups/mtg_standard_analyst-before-matches.sqlite3`. En una base aislada, se importaron 635 cruces, la reimportación quedó sin cambios y un CSV inválido conservó los 635 registros aceptados; `foreign_key_check` e `integrity_check` no reportaron problemas. Después se aplicó el snapshot a la base del propietario y se revisaron recuentos, restricciones y resultados de ejemplo.
+
+**Resultado y siguiente paso:** La guía de datos, el esquema, DAT-004 y los próximos pasos describen el importador y sus límites. Integrar y validar el Win Rate agregado como tarea posterior, usando las etiquetas manuales vigentes y los denominadores reales de listas con encuentros publicados.
 
 ## Plantilla de próximas entradas
 

@@ -1,5 +1,6 @@
 from pathlib import Path
 from datetime import date
+import re
 
 import pandas as pd
 import plotly.express as px
@@ -13,7 +14,7 @@ from src.data import (
     load_tournament_file,
     save_label_overrides,
 )
-from src.database import query_card_counts, query_decks, sync_local_data
+from src.database import query_deck_cards, query_decks, sync_local_data
 
 ROOT = Path(__file__).parent
 LABELS_PATH = ROOT / "data" / "archetype_labels.json"
@@ -121,9 +122,6 @@ if category_label != "Ambos":
 filtered_data = filtered_data.drop(columns="_tournament_date")
 view = add_display_archetype(filtered_data, overrides)
 all_view = add_display_archetype(data.drop(columns="_tournament_date"), overrides)
-card_counts = query_card_counts(
-    DATABASE_PATH, filtered_data["tournament_id"].drop_duplicates().tolist()
-)
 loaded_keys = {deck_key(row) for _, row in all_view.iterrows()}
 orphaned_labels = set(overrides) - loaded_keys
 if orphaned_labels:
@@ -154,181 +152,177 @@ elif not filtered_data.empty:
     )
 if view.empty:
     st.info("No hay listas para el periodo y el tipo de torneo seleccionados.")
-c1, c2, c3, c4 = st.columns(4)
-c1.metric("Mazos importados", len(view))
-c2.metric("Jugadores identificados", view.loc[view.player != "", "player"].nunique())
-c3.metric("Posiciones disponibles", int((view.placement != "").sum()))
-c4.metric("Listas disponibles", int((view.decklist != "").sum()))
+presence_tab, evolution_tab = st.tabs(["Presencia", "Evolución"])
 
-st.subheader("Cobertura de participantes")
-if filtered_data.empty:
-    st.info("No hay torneos seleccionados para calcular la cobertura.")
-else:
-    event_coverage = (
-        filtered_data.groupby("tournament_id", as_index=False)
-        .agg(
-            Fecha=("tournament_date", "first"),
-            Evento=("tournament_type", "first"),
+with presence_tab:
+    st.subheader("Presencia")
+    if view.empty:
+        st.info("No hay listas para mostrar con estos filtros.")
+    else:
+        view["_placement"] = view["placement"].map(
+            lambda value: int(value)
+            if re.fullmatch(r"\s*\d+\s*", str(value or ""))
+            else None
+        )
+        counts = view.groupby("archetype_display", dropna=False).agg(
+            Listas=("deck_id", "size"),
             **{
-                "Listas publicadas": ("deck_id", "size"),
-                "Participantes reales": ("participants_total", "first"),
+                "Puestos comparables": ("_placement", "count"),
+                "Listas en Top 8": (
+                    "_placement",
+                    lambda placements: int(placements.between(1, 8).sum()),
+                ),
+            },
+        ).reset_index()
+        denominator = len(view)
+        counts["Meta Share"] = counts["Listas"] / denominator * 100
+        counts["% de sus listas en Top 8"] = counts.apply(
+            lambda row: row["Listas en Top 8"] / row["Puestos comparables"] * 100
+            if row["Puestos comparables"]
+            else None,
+            axis=1,
+        )
+        counts["Listas en Top 8"] = counts.apply(
+            lambda row: f"{row['Listas en Top 8']} de {row['Puestos comparables']}"
+            if row["Puestos comparables"]
+            else "Sin datos",
+            axis=1,
+        )
+        counts["Win rate"] = "Sin datos"
+        counts = counts.sort_values(
+            ["Meta Share", "archetype_display"], ascending=[False, True], kind="stable"
+        )
+        display_counts = counts.rename(columns={"archetype_display": "Arquetipo"})[
+            ["Arquetipo", "Meta Share", "Listas en Top 8", "% de sus listas en Top 8", "Win rate"]
+        ]
+        selection = st.dataframe(
+            display_counts,
+            use_container_width=True,
+            hide_index=True,
+            on_select="rerun",
+            selection_mode="single-row",
+            column_config={
+                "Meta Share": st.column_config.NumberColumn(format="%.1f%%"),
+                "% de sus listas en Top 8": st.column_config.NumberColumn(format="%.1f%%"),
+                "Listas en Top 8": st.column_config.TextColumn(),
+                "Win rate": st.column_config.TextColumn(),
             },
         )
-    )
-    event_coverage["Participantes reales"] = pd.to_numeric(
-        event_coverage["Participantes reales"], errors="coerce"
-    )
-    known_totals = event_coverage["Participantes reales"].notna()
-    event_coverage["Cobertura (%)"] = None
-    event_coverage.loc[known_totals, "Cobertura (%)"] = (
-        event_coverage.loc[known_totals, "Listas publicadas"]
-        / event_coverage.loc[known_totals, "Participantes reales"]
-        * 100
-    )
-    event_coverage["Participantes reales"] = event_coverage["Participantes reales"].map(
-        lambda value: int(value) if pd.notna(value) else "Desconocido"
-    )
-    st.dataframe(
-        event_coverage[
-            ["Fecha", "Evento", "Listas publicadas", "Participantes reales", "Cobertura (%)"]
-        ],
-        use_container_width=True,
-        hide_index=True,
-        column_config={
-            "Cobertura (%)": st.column_config.NumberColumn(format="%.1f%%"),
-        },
-    )
-    if known_totals.all():
-        total_participants = int(
-            pd.to_numeric(event_coverage["Participantes reales"]).sum()
-        )
-        combined_coverage = len(filtered_data) / total_participants * 100
-        st.metric(
-            "Cobertura conjunta",
-            f"{combined_coverage:.1f}%",
-            help=(
-                f"{len(filtered_data)} listas publicadas de {total_participants} participantes "
-                "reales en los torneos seleccionados."
-            ),
-        )
-    else:
-        st.metric("Cobertura conjunta", "Incompleta")
         st.caption(
-            "Falta el total real de participantes de al menos un torneo seleccionado; "
-            "por eso no se calcula un porcentaje conjunto."
+            f"Meta Share usa {denominator} listas publicadas filtradas. Top 8 cuenta puestos finales explícitos del 1 al 8; "
+            "su denominador incluye solo listas con un puesto entero comparable. Las demás se excluyen. "
+            "Win rate: Sin datos; el análisis de los encuentros suizos persistidos está pendiente."
         )
-if card_counts["rows"]:
-    st.caption(
-        f"Cartas registradas: {card_counts['rows']} filas de cartas en "
-        f"{card_counts['decks']} listas."
-    )
 
-st.subheader("Evolución por fecha")
-if view.empty:
-    st.info("No hay listas para mostrar en la evolución del periodo seleccionado.")
-else:
-    evolution = (
-        view.groupby(["tournament_date", "archetype_display"], as_index=False)
-        .size()
-        .rename(
-            columns={
-                "tournament_date": "Fecha",
-                "archetype_display": "Arquetipo",
-                "size": "Listas",
-            }
-        )
-    )
-    denominators = view.groupby("tournament_date").size()
-    evolution["Denominador"] = evolution["Fecha"].map(denominators)
-    evolution["Presencia (%)"] = evolution["Listas"] / evolution["Denominador"] * 100
-    evolution["Fecha"] = pd.to_datetime(evolution["Fecha"])
-    evolution = evolution.sort_values(["Fecha", "Arquetipo"])
-    evolution_chart = px.line(
-        evolution,
-        x="Fecha",
-        y="Presencia (%)",
-        color="Arquetipo",
-        markers=True,
-        custom_data=["Listas", "Denominador"],
-        labels={"Fecha": "Fecha del torneo", "Presencia (%)": "Presencia (%)"},
-    )
-    evolution_chart.update_traces(
-        hovertemplate=(
-            "%{fullData.name}<br>Fecha: %{x|%Y-%m-%d}<br>Presencia: %{y:.1f}%"
-            "<br>Listas: %{customdata[0]} de %{customdata[1]}<extra></extra>"
-        )
-    )
-    st.plotly_chart(evolution_chart, use_container_width=True)
-    st.dataframe(
-        evolution.assign(Fecha=evolution["Fecha"].dt.strftime("%Y-%m-%d")),
-        use_container_width=True,
-        hide_index=True,
-        column_config={"Presencia (%)": st.column_config.NumberColumn(format="%.1f%%")},
-    )
+        selected_rows = selection.selection.rows if selection and selection.selection else []
+        if selected_rows:
+            selected_archetype = display_counts.iloc[selected_rows[0]]["Arquetipo"]
+            st.subheader(f"{selected_archetype} · listas con cartas")
+            selected_metrics = counts[counts["archetype_display"] == selected_archetype].iloc[0]
+            excluded = int(selected_metrics["Listas"] - selected_metrics["Puestos comparables"])
+            if excluded:
+                st.caption(
+                    f"{excluded} de {int(selected_metrics['Listas'])} listas de este arquetipo "
+                    "quedan fuera del cálculo de Top 8 por puesto faltante o no comparable."
+                )
+            candidates = view[view["archetype_display"] == selected_archetype].copy()
+            candidates = candidates[candidates["_placement"].notna()].sort_values(
+                ["_placement", "tournament_date", "tournament_id", "deck_id", "player"],
+                ascending=[True, False, True, True, True], kind="stable",
+            )
+            featured = None
+            for _, candidate in candidates.iterrows():
+                cards = query_deck_cards(
+                    DATABASE_PATH, candidate["tournament_id"], candidate["deck_id"]
+                )
+                if not cards.empty:
+                    featured = candidate
+                    break
+            if featured is None:
+                st.info("No hay una lista con cartas estructuradas y puesto numérico comparable para este arquetipo en los filtros activos.")
+            else:
+                player_detail = f" · {featured['player']}" if featured["player"] else ""
+                st.caption(
+                    f"Puesto {int(featured['_placement'])} · {featured['tournament_date']} · "
+                    f"{featured['tournament_type']} · {featured['tournament_id']}{player_detail}"
+                )
+                cards = query_deck_cards(
+                    DATABASE_PATH, featured["tournament_id"], featured["deck_id"]
+                )
+                for zone, label in (("mainboard", "Mazo principal"), ("sideboard", "Banquillo")):
+                    st.markdown(f"**{label}**")
+                    zone_cards = cards[cards["zone"] == zone][["quantity", "card_name"]].rename(
+                        columns={"quantity": "Cantidad", "card_name": "Carta"}
+                    )
+                    if zone_cards.empty:
+                        st.caption("Sin cartas registradas.")
+                    else:
+                        st.dataframe(zone_cards, use_container_width=True, hide_index=True)
 
-col1, col2 = st.columns([1, 2])
-with col1:
-    st.subheader("Distribución de arquetipos")
-    counts = view.groupby("archetype_display", dropna=False).size().reset_index(name="Mazos")
-    denominator = len(view)
-    if denominator:
-        counts["Porcentaje"] = counts["Mazos"] / denominator * 100
-        counts["Base"] = denominator
-        fig = px.pie(
-            counts,
-            names="archetype_display",
-            values="Mazos",
-            hole=0.42,
-            custom_data=["Porcentaje", "Base"],
-        )
-        fig.update_traces(
-            textinfo="label+percent",
-            hovertemplate=(
-                "%{label}<br>Listas: %{value}<br>Presencia: %{customdata[0]:.1f}%"
-                "<br>Base: %{customdata[1]} listas<extra></extra>"
-            ),
-        )
-        st.plotly_chart(fig, use_container_width=True)
-        st.caption(f"Base del cálculo: {denominator} listas publicadas incluidas en los filtros.")
-        st.dataframe(
-            counts[["archetype_display", "Mazos", "Porcentaje", "Base"]].rename(
-                columns={
-                    "archetype_display": "Arquetipo",
-                    "Mazos": "Listas",
-                    "Porcentaje": "Presencia (%)",
-                    "Base": "Denominador",
+    with st.expander("Etiquetado manual"):
+        st.caption("Las etiquetas se guardan localmente en data/archetype_labels.json.")
+        unlabeled = all_view[all_view.archetype_display == "Sin etiquetar"]
+        if unlabeled.empty:
+            st.write("Todos los mazos tienen una etiqueta de arquetipo.")
+        else:
+            with st.form("label_form"):
+                options = {
+                    deck_key(row): f"{row.tournament_id} · {row.deck_id}"
+                    for _, row in unlabeled.iterrows()
                 }
-            ),
+                key = st.selectbox("Mazo", options=list(options), format_func=lambda item: options[item])
+                label = st.text_input("Etiqueta de arquetipo")
+                submitted = st.form_submit_button("Guardar etiqueta")
+            if submitted:
+                if label.strip():
+                    overrides[key] = label.strip()
+                    save_label_overrides(LABELS_PATH, overrides)
+                    st.session_state.label_overrides = overrides
+                    st.success("Etiqueta guardada.")
+                    st.rerun()
+                else:
+                    st.warning("Escribe una etiqueta antes de guardarla.")
+
+with evolution_tab:
+    st.subheader("Evolución por fecha")
+    if view.empty:
+        st.info("No hay listas para mostrar en la evolución del periodo seleccionado.")
+    else:
+        evolution = (
+            view.groupby(["tournament_date", "archetype_display"], as_index=False)
+            .size()
+            .rename(
+                columns={
+                    "tournament_date": "Fecha",
+                    "archetype_display": "Arquetipo",
+                    "size": "Listas",
+                }
+            )
+        )
+        denominators = view.groupby("tournament_date").size()
+        evolution["Denominador"] = evolution["Fecha"].map(denominators)
+        evolution["Presencia (%)"] = evolution["Listas"] / evolution["Denominador"] * 100
+        evolution["Fecha"] = pd.to_datetime(evolution["Fecha"])
+        evolution = evolution.sort_values(["Fecha", "Arquetipo"])
+        evolution_chart = px.line(
+            evolution,
+            x="Fecha",
+            y="Presencia (%)",
+            color="Arquetipo",
+            markers=True,
+            custom_data=["Listas", "Denominador"],
+            labels={"Fecha": "Fecha del torneo", "Presencia (%)": "Presencia (%)"},
+        )
+        evolution_chart.update_traces(
+            hovertemplate=(
+                "%{fullData.name}<br>Fecha: %{x|%Y-%m-%d}<br>Presencia: %{y:.1f}%"
+                "<br>Listas: %{customdata[0]} de %{customdata[1]}<extra></extra>"
+            )
+        )
+        st.plotly_chart(evolution_chart, use_container_width=True)
+        st.dataframe(
+            evolution.assign(Fecha=evolution["Fecha"].dt.strftime("%Y-%m-%d")),
             use_container_width=True,
             hide_index=True,
             column_config={"Presencia (%)": st.column_config.NumberColumn(format="%.1f%%")},
         )
-with col2:
-    st.subheader("Mazos importados")
-    st.dataframe(
-        view[["tournament_id", "tournament_date", "tournament_type", "deck_id", "player", "placement", "archetype_display", "decklist", "source_url"]],
-        use_container_width=True,
-        hide_index=True,
-        column_config={"archetype_display": "Arquetipo"},
-    )
-
-st.subheader("Etiquetado manual")
-st.caption("Las etiquetas se guardan localmente en data/archetype_labels.json.")
-unlabeled = all_view[all_view.archetype_display == "Sin etiquetar"]
-if unlabeled.empty:
-    st.write("Todos los mazos tienen una etiqueta de arquetipo.")
-else:
-    with st.form("label_form"):
-        options = {deck_key(row): f"{row.tournament_id} · {row.deck_id}" for _, row in unlabeled.iterrows()}
-        key = st.selectbox("Mazo", options=list(options), format_func=lambda item: options[item])
-        label = st.text_input("Etiqueta de arquetipo")
-        submitted = st.form_submit_button("Guardar etiqueta")
-    if submitted:
-        if label.strip():
-            overrides[key] = label.strip()
-            save_label_overrides(LABELS_PATH, overrides)
-            st.session_state.label_overrides = overrides
-            st.success("Etiqueta guardada.")
-            st.rerun()
-        else:
-            st.warning("Escribe una etiqueta antes de guardarla.")

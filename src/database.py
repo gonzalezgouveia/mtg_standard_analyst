@@ -19,9 +19,11 @@ from src.data import (
     load_card_file,
     load_tournament_file,
 )
+from src.matches import load_match_file, match_snapshot_hash
 
 DEFAULT_DATABASE_NAME = "mtg_standard_analyst.sqlite3"
 CARD_DIRECTORIES = ("examples", "cards")
+MATCH_DIRECTORY = "matches"
 
 SCHEMA = """
 PRAGMA foreign_keys = ON;
@@ -71,9 +73,49 @@ CREATE TABLE IF NOT EXISTS card_sources (
     imported_at TEXT NOT NULL,
     FOREIGN KEY (tournament_id) REFERENCES tournaments(tournament_id) ON DELETE CASCADE
 );
+CREATE TABLE IF NOT EXISTS tournament_players (
+    tournament_id TEXT NOT NULL,
+    login_id TEXT NOT NULL,
+    player_name TEXT NOT NULL,
+    PRIMARY KEY (tournament_id, login_id),
+    FOREIGN KEY (tournament_id) REFERENCES tournaments(tournament_id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS match_sources (
+    tournament_id TEXT PRIMARY KEY,
+    source_path TEXT NOT NULL,
+    snapshot_hash TEXT NOT NULL,
+    source_url TEXT NOT NULL DEFAULT '',
+    official_event_url TEXT NOT NULL DEFAULT '',
+    match_count INTEGER NOT NULL CHECK (match_count >= 0),
+    imported_at TEXT NOT NULL,
+    FOREIGN KEY (tournament_id) REFERENCES tournaments(tournament_id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS matches (
+    tournament_id TEXT NOT NULL,
+    phase TEXT NOT NULL,
+    round INTEGER NOT NULL CHECK (round > 0),
+    player_a_login_id TEXT NOT NULL,
+    player_b_login_id TEXT NOT NULL,
+    player_a_deck_id TEXT NOT NULL DEFAULT '',
+    player_a_archetype TEXT NOT NULL DEFAULT '',
+    player_b_deck_id TEXT NOT NULL DEFAULT '',
+    player_b_archetype TEXT NOT NULL DEFAULT '',
+    player_a_games_won INTEGER NOT NULL CHECK (player_a_games_won >= 0),
+    player_b_games_won INTEGER NOT NULL CHECK (player_b_games_won >= 0),
+    result TEXT NOT NULL CHECK (result IN ('player_a_win', 'player_b_win')),
+    PRIMARY KEY (tournament_id, phase, round, player_a_login_id, player_b_login_id),
+    CHECK (player_a_login_id < player_b_login_id),
+    FOREIGN KEY (tournament_id) REFERENCES tournaments(tournament_id) ON DELETE CASCADE,
+    FOREIGN KEY (tournament_id, player_a_login_id)
+        REFERENCES tournament_players(tournament_id, login_id) ON DELETE CASCADE,
+    FOREIGN KEY (tournament_id, player_b_login_id)
+        REFERENCES tournament_players(tournament_id, login_id) ON DELETE CASCADE,
+    FOREIGN KEY (tournament_id) REFERENCES match_sources(tournament_id) DEFERRABLE INITIALLY DEFERRED
+);
 CREATE INDEX IF NOT EXISTS idx_decks_player ON decks(player);
 CREATE INDEX IF NOT EXISTS idx_decks_archetype ON decks(archetype);
 CREATE INDEX IF NOT EXISTS idx_deck_cards_name ON deck_cards(card_name);
+CREATE INDEX IF NOT EXISTS idx_matches_players ON matches(tournament_id, player_a_login_id, player_b_login_id);
 """
 
 
@@ -399,6 +441,146 @@ def _sync_card_files(
     return summaries, errors
 
 
+def _validate_match_links(
+    connection: sqlite3.Connection, tournament_id: str, records: list[dict[str, Any]]
+) -> None:
+    event = connection.execute(
+        "SELECT tournament_date FROM tournaments WHERE tournament_id = ?", (tournament_id,)
+    ).fetchone()
+    if event is None:
+        raise DataValidationError(f"Importa primero los metadatos del torneo {tournament_id}.")
+    for row in records:
+        if row["tournament_date"] != event["tournament_date"]:
+            raise DataValidationError(f"La fecha de encuentros no coincide con el torneo {tournament_id}.")
+        for side in ("a", "b"):
+            deck_id = row[f"player_{side}_deck_id"]
+            if not deck_id:
+                continue
+            deck = connection.execute(
+                "SELECT player, archetype FROM decks WHERE tournament_id = ? AND deck_id = ?",
+                (tournament_id, deck_id),
+            ).fetchone()
+            if deck is None:
+                raise DataValidationError(
+                    f"La lista {deck_id} vinculada en {tournament_id} no existe; no se importa el archivo."
+                )
+            if row[f"player_{side}_name"].casefold() != deck["player"].casefold():
+                raise DataValidationError(f"El jugador vinculado a la lista {deck_id} no coincide.")
+            if row[f"player_{side}_archetype"] != deck["archetype"]:
+                raise DataValidationError(f"El arquetipo de la lista {deck_id} no coincide con sus metadatos.")
+
+
+def _sync_match_files(
+    connection: sqlite3.Connection, data_dir: Path
+) -> tuple[list[str], list[str]]:
+    directory = data_dir / MATCH_DIRECTORY
+    if not directory.is_dir():
+        return [], []
+    errors: list[str] = []
+    files: dict[Path, dict[str, list[dict[str, Any]]]] = {}
+    versions_by_event: dict[str, dict[Path, str]] = {}
+    hashes_by_file_event: dict[tuple[Path, str], str] = {}
+    for path in sorted(directory.iterdir(), key=lambda item: item.name.lower()):
+        if not path.is_file() or path.suffix.lower() != ".csv":
+            continue
+        try:
+            with path.open("rb") as file:
+                records = load_match_file(file, path.name)
+            events: dict[str, list[dict[str, Any]]] = {}
+            for record in records:
+                events.setdefault(record["tournament_id"], []).append(record)
+            files[path] = events
+            for tid, event_records in events.items():
+                digest = match_snapshot_hash(event_records)
+                versions_by_event.setdefault(tid, {})[path] = digest
+                hashes_by_file_event[(path, tid)] = digest
+        except (DataValidationError, OSError) as exc:
+            errors.append(f"{path.relative_to(data_dir).as_posix()}: {exc}")
+
+    conflicted: set[Path] = set()
+    for tid, versions in versions_by_event.items():
+        if len(set(versions.values())) > 1:
+            conflicted.update(versions)
+            errors.append(
+                f"Conflicto: los archivos de encuentros {', '.join(p.name for p in versions)} "
+                f"contienen snapshots distintos para {tid}; se rechazan completos."
+            )
+
+    summaries: list[str] = []
+    for path, events in files.items():
+        if path in conflicted:
+            continue
+        source_path = _relative(path, data_dir)
+        # A match snapshot is a separate source of truth for each event. A different
+        # file may repeat the same snapshot, but cannot silently replace it.
+        try:
+            file_summaries: list[str] = []
+            for tid, records in events.items():
+                _validate_match_links(connection, tid, records)
+                previous = connection.execute(
+                    "SELECT source_path, snapshot_hash FROM match_sources WHERE tournament_id = ?",
+                    (tid,),
+                ).fetchone()
+                digest = hashes_by_file_event[(path, tid)]
+                if previous and previous["source_path"] != source_path and previous["snapshot_hash"] != digest:
+                    raise DataValidationError(
+                        f"Conflicto con la fuente guardada {previous['source_path']} para {tid}; "
+                        "se rechaza el archivo completo."
+                    )
+            with connection:
+                connection.execute("BEGIN IMMEDIATE")
+                for tid, records in events.items():
+                    digest = hashes_by_file_event[(path, tid)]
+                    previous = connection.execute(
+                        "SELECT source_path, snapshot_hash FROM match_sources WHERE tournament_id = ?",
+                        (tid,),
+                    ).fetchone()
+                    if previous and previous["snapshot_hash"] == digest:
+                        file_summaries.append(f"{tid}: encuentros sin cambios ({len(records)} cruces)")
+                        continue
+                    connection.execute("DELETE FROM matches WHERE tournament_id = ?", (tid,))
+                    connection.execute("DELETE FROM tournament_players WHERE tournament_id = ?", (tid,))
+                    first = records[0]
+                    connection.execute(
+                        """INSERT INTO match_sources
+                           (tournament_id, source_path, snapshot_hash, source_url,
+                            official_event_url, match_count, imported_at)
+                           VALUES (?, ?, ?, ?, ?, ?, ?)
+                           ON CONFLICT(tournament_id) DO UPDATE SET
+                             source_path=excluded.source_path, snapshot_hash=excluded.snapshot_hash,
+                             source_url=excluded.source_url, official_event_url=excluded.official_event_url,
+                             match_count=excluded.match_count, imported_at=excluded.imported_at""",
+                        (tid, source_path, digest, first["source_url"], first["official_event_url"],
+                         len(records), _now()),
+                    )
+                    for row in records:
+                        for side in ("a", "b"):
+                            connection.execute(
+                                """INSERT INTO tournament_players(tournament_id, login_id, player_name)
+                                   VALUES (?, ?, ?) ON CONFLICT(tournament_id, login_id)
+                                   DO UPDATE SET player_name=excluded.player_name""",
+                                (tid, row[f"player_{side}_login_id"], row[f"player_{side}_name"]),
+                            )
+                        connection.execute(
+                            """INSERT INTO matches
+                               (tournament_id, phase, round, player_a_login_id, player_b_login_id,
+                                player_a_deck_id, player_a_archetype, player_b_deck_id,
+                                player_b_archetype, player_a_games_won, player_b_games_won, result)
+                               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                            (tid, row["phase"], row["round"], row["player_a_login_id"],
+                             row["player_b_login_id"], row["player_a_deck_id"],
+                             row["player_a_archetype"], row["player_b_deck_id"],
+                             row["player_b_archetype"], row["player_a_games_won"],
+                             row["player_b_games_won"], row["result"]),
+                        )
+                    file_summaries.append(f"{tid}: encuentros actualizados ({len(records)} cruces suizos)")
+            summaries.extend(file_summaries)
+        except (DataValidationError, sqlite3.Error) as exc:
+            errors.append(f"{source_path}: archivo completo rechazado: {exc}")
+            continue
+    return summaries, errors
+
+
 def sync_local_data(
     data_directory: str | Path, database_path: str | Path
 ) -> tuple[list[str], list[str]]:
@@ -409,8 +591,9 @@ def sync_local_data(
     connection = connect_database(database_path)
     try:
         summaries, errors = _sync_metadata_files(connection, data_dir)
+        match_summaries, match_errors = _sync_match_files(connection, data_dir)
         card_summaries, card_errors = _sync_card_files(connection, data_dir)
-        return summaries + card_summaries, errors + card_errors
+        return summaries + match_summaries + card_summaries, errors + match_errors + card_errors
     finally:
         connection.close()
 
@@ -462,5 +645,23 @@ def query_card_counts(
                 params,
             ).fetchone()[0],
         }
+    finally:
+        connection.close()
+
+
+def query_deck_cards(
+    database_path: str | Path, tournament_id: str, deck_id: str
+) -> pd.DataFrame:
+    """Return structured cards for one published deck, preserving its composite key."""
+    connection = connect_database(database_path)
+    try:
+        rows = connection.execute(
+            """SELECT zone, card_name, quantity FROM deck_cards
+               WHERE tournament_id = ? AND deck_id = ?
+               ORDER BY CASE zone WHEN 'mainboard' THEN 0 ELSE 1 END,
+                        card_name COLLATE NOCASE""",
+            (tournament_id, deck_id),
+        ).fetchall()
+        return pd.DataFrame([dict(row) for row in rows], columns=["zone", "card_name", "quantity"])
     finally:
         connection.close()

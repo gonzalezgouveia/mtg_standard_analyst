@@ -5,3 +5,5 @@ __pycache__/
 *.py[cod]
 /data/**
 !/data/README.md
+!/data/matches/
+!/data/matches/README.md
