@@ -14,7 +14,8 @@ from src.data import (
     load_tournament_file,
     save_label_overrides,
 )
-from src.database import query_deck_cards, query_decks, sync_local_data
+from src.analytics import calculate_win_rate_by_archetype
+from src.database import query_deck_cards, query_decks, query_match_results, sync_local_data
 
 ROOT = Path(__file__).parent
 LABELS_PATH = ROOT / "data" / "archetype_labels.json"
@@ -188,12 +189,30 @@ with presence_tab:
             else "Sin datos",
             axis=1,
         )
-        counts["Win rate"] = "Sin datos"
+        selected_tournament_ids = sorted(view["tournament_id"].unique().tolist())
+        match_rows = query_match_results(DATABASE_PATH, selected_tournament_ids)
+        match_counts, tournaments_with_matches = calculate_win_rate_by_archetype(
+            match_rows, view
+        )
+        counts = counts.merge(match_counts, on="archetype_display", how="left")
+        for column in ("Victorias", "Derrotas", "Empates", "Resultados decisivos"):
+            counts[column] = counts[column].fillna(0).astype(int)
+        counts["Win rate"] = counts.apply(
+            lambda row: (
+                f"{row['Victorias'] / row['Resultados decisivos'] * 100:.1f}%".replace(".", ",")
+                if row["Resultados decisivos"]
+                else "Sin datos"
+            ),
+            axis=1,
+        )
         counts = counts.sort_values(
             ["Meta Share", "archetype_display"], ascending=[False, True], kind="stable"
         )
         display_counts = counts.rename(columns={"archetype_display": "Arquetipo"})[
-            ["Arquetipo", "Meta Share", "Listas en Top 8", "% de sus listas en Top 8", "Win rate"]
+            [
+                "Arquetipo", "Meta Share", "Listas en Top 8", "% de sus listas en Top 8",
+                "Win rate", "Victorias", "Derrotas", "Empates",
+            ]
         ]
         selection = st.dataframe(
             display_counts,
@@ -208,10 +227,24 @@ with presence_tab:
                 "Win rate": st.column_config.TextColumn(),
             },
         )
+        selected_tournaments = set(selected_tournament_ids)
+        missing_tournaments = selected_tournaments - tournaments_with_matches
+        missing_event_types = (
+            filtered_data[filtered_data["tournament_id"].isin(missing_tournaments)]
+            .drop_duplicates("tournament_id")["tournament_type"]
+            .value_counts()
+        )
+        missing_summary = ", ".join(
+            f"{event_type} ({count})" for event_type, count in missing_event_types.items()
+        )
+        st.caption(
+            f"**Cobertura del win rate:** hay resultados suizos utilizables en "
+            f"**{len(tournaments_with_matches)} de los {len(selected_tournaments)} torneos seleccionados**."
+            + (f" Sin resultados utilizables: {missing_summary}." if missing_summary else "")
+        )
         st.caption(
             f"Meta Share usa {denominator} listas publicadas filtradas. Top 8 cuenta puestos finales explícitos del 1 al 8; "
-            "su denominador incluye solo listas con un puesto entero comparable. Las demás se excluyen. "
-            "Win rate: Sin datos; el análisis de los encuentros suizos persistidos está pendiente."
+            "su denominador incluye solo listas con un puesto entero comparable. Las demás se excluyen."
         )
 
         selected_rows = selection.selection.rows if selection and selection.selection else []

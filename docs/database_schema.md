@@ -129,7 +129,7 @@ Una fila por cruce jugado, no una fila por lado. La clave primaria es `(tourname
 | `player_a_deck_id`, `player_b_deck_id` | TEXT | Deck IDs locales opcionales, vacíos si no se verificó lista publicada. |
 | `player_a_archetype`, `player_b_archetype` | TEXT | Etiqueta original de la lista local vinculada; vacía si no hay vínculo. |
 | `player_a_games_won`, `player_b_games_won` | INTEGER | Juegos ganados por cada lado del cruce. No son el resultado del torneo ni el número de partidos ganados. |
-| `result` | TEXT | Ganador del encuentro en la orientación canónica: `player_a_win` o `player_b_win`. |
+| `result` | TEXT | Resultado del encuentro en la orientación canónica: `player_a_win`, `player_b_win` o `draw`. Los empates requieren marcadores de juegos iguales y se informan aparte del denominador de Win Rate. |
 
 Los deck IDs y arquetipos se comprueban contra `decks` en el mismo torneo durante la importación, pero no tienen clave foránea. Esa elección conserva los cruces si una reimportación posterior elimina una lista; los resultados siguen siendo datos de encuentros y no desaparecen en cascada. Los arquetipos se copian como etiquetas de fuente/locales de esa lista en ese momento; las etiquetas manuales se aplican al análisis posterior.
 
@@ -149,4 +149,4 @@ Una fila por torneo para el snapshot de encuentros actualmente aceptado.
 
 Cada archivo de encuentros se valida entero antes de escribir. Todas sus filas y torneos se guardan en una única transacción; si hay error de validación o escritura, no se publica ninguna parte de ese archivo. Snapshots idénticos no duplican filas. Dos archivos locales con snapshots contradictorios para el mismo evento se rechazan completos. Una versión modificada del mismo `source_path` reemplaza el snapshot en una transacción; una ruta distinta no puede sustituir una fuente existente si el contenido difiere. Los archivos independientes se procesan por separado.
 
-Los cruces están persistidos, pero el cálculo de Win Rate por arquetipo y filtros todavía no está conectado al dashboard. La columna conserva «Sin datos» hasta que esa tarea analítica se implemente y valide.
+El dashboard agrega los resultados suizos por arquetipo usando la lista activa de cada lado y las etiquetas manuales vigentes. Los empates se informan aparte y no entran en el denominador de victorias más derrotas; la cobertura indica cuántos torneos seleccionados tienen resultados asociados a listas activas.

@@ -71,9 +71,13 @@ def load_match_file(file: Any, filename: str | None = None) -> list[dict[str, An
         if row["phase"].casefold() != "swiss":
             raise DataValidationError(f"La fila {line}: solo se admiten rondas suizas en este snapshot.")
         result = row["result"]
-        if result not in {"player_a_win", "player_b_win"}:
+        if result not in {"player_a_win", "player_b_win", "draw"}:
             raise DataValidationError(f"La fila {line} tiene un resultado de encuentro no admitido.")
-        if (result == "player_a_win" and a_games <= b_games) or (result == "player_b_win" and b_games <= a_games):
+        if (
+            (result == "player_a_win" and a_games <= b_games)
+            or (result == "player_b_win" and b_games <= a_games)
+            or (result == "draw" and a_games != b_games)
+        ):
             raise DataValidationError(f"La fila {line}: resultado y marcador de juegos se contradicen.")
         if a_id == b_id:
             raise DataValidationError(f"La fila {line} identifica al mismo jugador en ambos lados.")
@@ -89,7 +93,11 @@ def load_match_file(file: Any, filename: str | None = None) -> list[dict[str, An
             canonical_result = result
         else:
             a, b = "b", "a"
-            canonical_result = "player_b_win" if result == "player_a_win" else "player_a_win"
+            canonical_result = (
+                "draw" if result == "draw"
+                else "player_b_win" if result == "player_a_win"
+                else "player_a_win"
+            )
         canonical = {
             "tournament_id": tid,
             "tournament_date": row["tournament_date"],

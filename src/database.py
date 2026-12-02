@@ -102,7 +102,7 @@ CREATE TABLE IF NOT EXISTS matches (
     player_b_archetype TEXT NOT NULL DEFAULT '',
     player_a_games_won INTEGER NOT NULL CHECK (player_a_games_won >= 0),
     player_b_games_won INTEGER NOT NULL CHECK (player_b_games_won >= 0),
-    result TEXT NOT NULL CHECK (result IN ('player_a_win', 'player_b_win')),
+    result TEXT NOT NULL CHECK (result IN ('player_a_win', 'player_b_win', 'draw')),
     PRIMARY KEY (tournament_id, phase, round, player_a_login_id, player_b_login_id),
     CHECK (player_a_login_id < player_b_login_id),
     FOREIGN KEY (tournament_id) REFERENCES tournaments(tournament_id) ON DELETE CASCADE,
@@ -147,6 +147,7 @@ def initialize_database(path: str | Path) -> None:
     connection = connect_database(path)
     try:
         connection.executescript(SCHEMA)
+        _migrate_match_draw_results(connection)
         columns = {row["name"] for row in connection.execute("PRAGMA table_info(tournaments)")}
         if "tournament_category" not in columns:
             connection.execute(
@@ -162,6 +163,53 @@ def initialize_database(path: str | Path) -> None:
         connection.commit()
     finally:
         connection.close()
+
+
+def _migrate_match_draw_results(connection: sqlite3.Connection) -> None:
+    """Allow persisted match draws while preserving existing match rows."""
+    row = connection.execute(
+        "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'matches'"
+    ).fetchone()
+    if row is None or "'draw'" in (row["sql"] or "").casefold():
+        return
+
+    connection.execute("PRAGMA foreign_keys = OFF")
+    try:
+        with connection:
+            connection.execute(
+                """CREATE TABLE matches_new (
+                    tournament_id TEXT NOT NULL,
+                    phase TEXT NOT NULL,
+                    round INTEGER NOT NULL CHECK (round > 0),
+                    player_a_login_id TEXT NOT NULL,
+                    player_b_login_id TEXT NOT NULL,
+                    player_a_deck_id TEXT NOT NULL DEFAULT '',
+                    player_a_archetype TEXT NOT NULL DEFAULT '',
+                    player_b_deck_id TEXT NOT NULL DEFAULT '',
+                    player_b_archetype TEXT NOT NULL DEFAULT '',
+                    player_a_games_won INTEGER NOT NULL CHECK (player_a_games_won >= 0),
+                    player_b_games_won INTEGER NOT NULL CHECK (player_b_games_won >= 0),
+                    result TEXT NOT NULL CHECK (result IN ('player_a_win', 'player_b_win', 'draw')),
+                    PRIMARY KEY (tournament_id, phase, round, player_a_login_id, player_b_login_id),
+                    CHECK (player_a_login_id < player_b_login_id),
+                    FOREIGN KEY (tournament_id) REFERENCES tournaments(tournament_id) ON DELETE CASCADE,
+                    FOREIGN KEY (tournament_id, player_a_login_id)
+                        REFERENCES tournament_players(tournament_id, login_id) ON DELETE CASCADE,
+                    FOREIGN KEY (tournament_id, player_b_login_id)
+                        REFERENCES tournament_players(tournament_id, login_id) ON DELETE CASCADE,
+                    FOREIGN KEY (tournament_id) REFERENCES match_sources(tournament_id)
+                        DEFERRABLE INITIALLY DEFERRED
+                )"""
+            )
+            connection.execute("INSERT INTO matches_new SELECT * FROM matches")
+            connection.execute("DROP TABLE matches")
+            connection.execute("ALTER TABLE matches_new RENAME TO matches")
+            connection.execute(
+                "CREATE INDEX IF NOT EXISTS idx_matches_players "
+                "ON matches(tournament_id, player_a_login_id, player_b_login_id)"
+            )
+    finally:
+        connection.execute("PRAGMA foreign_keys = ON")
 
 
 def _records(frame: pd.DataFrame, fields: tuple[str, ...]) -> list[dict[str, str]]:
@@ -620,6 +668,29 @@ def query_decks(database_path: str | Path) -> pd.DataFrame:
         ):
             frame[column] = frame[column].fillna("").astype(str)
         return frame
+    finally:
+        connection.close()
+
+
+def query_match_results(
+    database_path: str | Path, tournament_ids: list[str]
+) -> pd.DataFrame:
+    """Return Swiss match outcomes for the selected tournaments."""
+    columns = [
+        "tournament_id", "player_a_deck_id", "player_b_deck_id", "result"
+    ]
+    if not tournament_ids:
+        return pd.DataFrame(columns=columns)
+    connection = connect_database(database_path)
+    try:
+        rows = connection.execute(
+            f"""SELECT tournament_id, player_a_deck_id, player_b_deck_id, result
+                FROM matches
+                WHERE phase = 'swiss' AND tournament_id IN ({','.join('?' for _ in tournament_ids)})
+                ORDER BY tournament_id, round, player_a_login_id, player_b_login_id""",
+            tuple(tournament_ids),
+        ).fetchall()
+        return pd.DataFrame([dict(row) for row in rows], columns=columns)
     finally:
         connection.close()
 
