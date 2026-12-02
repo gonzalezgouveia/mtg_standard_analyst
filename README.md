@@ -25,7 +25,7 @@ Las etiquetas manuales se persisten en `data/archetype_labels.json`. SQLite norm
 - [Entrega y arranque local](docs/local_delivery.md): instalación, traslado de datos y demostración.
 - [Revisión de aceptación](docs/mvp_acceptance.md): evidencia de las comprobaciones del MVP.
 - [Visión del producto](docs/vision.md): usuario, propósito y límites aprobados del MVP.
-- [Backlog](docs/backlog.md): criterios de aceptación y siguientes tareas.
+- [Planificación y backlog](docs/backlog.md#planificación): fases, prioridades y criterios de aceptación.
 - [Esquema de la base de datos](docs/database_schema.md): tablas, columnas, relaciones y reglas de integridad de SQLite.
 - [Diario de aprendizaje](docs/learning_journal.md): decisiones, aprendizajes y colaboración entre el desarrollador y la IA.
 - [Instrucciones para Codex](AGENTS.md): contexto y reglas de trabajo para agentes de IA.

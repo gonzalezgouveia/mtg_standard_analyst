@@ -288,6 +288,18 @@ Este documento registra brevemente qué hacemos, qué aprendemos y cómo colabor
 
 **Resultado y siguiente paso:** La guía de datos, el esquema, DAT-004 y los próximos pasos describen el importador y sus límites. Integrar y validar el Win Rate agregado como tarea posterior, usando las etiquetas manuales vigentes y los denominadores reales de listas con encuentros publicados.
 
+### Entrada 023 — Planificación por fases en el backlog (02/12/2026)
+
+**Estado:** Organización documental actualizada.
+
+**Qué hicimos:** Reunimos al inicio del [backlog, en Planificación](backlog.md#planificación) los 17 requisitos en tres tablas —MVP, Versión 1 y Versiones futuras— con seis columnas: ID enlazado, descripción breve, tipo, prioridad, estatus y commit como evidencia.
+
+**Decisiones y motivos:** Separar las fases permite al propietario ver al abrir el backlog qué trabajo P0 ya está hecho, qué integra la versión vigente y qué queda para después, sin perder los criterios detallados que siguen a las tablas. DASH-004 queda en Versión 1 con prioridad P1.
+
+**Papel de la IA:** Reorganizó la planificación y verificó IDs, fases, columnas y diferencias documentales; no creó commits.
+
+**Resultado y siguiente paso:** El README enlaza directamente a Planificación. AGENTS.md no cambió porque no se modificaron instrucciones permanentes. No hay un siguiente cambio requerido.
+
 ## Plantilla de próximas entradas
 
 ### Entrada NNN — [Fase o hito] ([fecha])

@@ -1,8 +1,46 @@
-# Backlog inicial — MTG Standard Metagame
+# Backlog — MTG Standard Metagame
 
-**Versión:** 0.7
-**Fecha:** 25 de noviembre de 2026
-**Estado:** MVP local cerrado. Criterios P0 comprobados y paquete de entrega verificado.
+**Versión:** 0.8
+**Fecha:** 2 de diciembre de 2026
+**Estado:** MVP local cerrado. La planificación resume estatus y evidencia Git; los criterios detallados se conservan debajo.
+
+## Planificación
+
+Los enlaces de requisito llevan a sus criterios detallados en este documento. Los hashes abreviados identifican commits locales cuyo contenido se contrastó con el historial; «Sin commit identificado» indica que no hay implementación atribuible en Git.
+
+### MVP — Ocho requisitos P0
+
+| ID | Descripción | Tipo | Prioridad | Estatus | Commit verificable |
+|---|---|---|---|---|---|
+| [ING-001](#ing-001--importar-archivos-manuales-de-torneos-p0) | Importar torneos mediante archivos locales | Ingesta | P0 | Hecho | `398f5f5` |
+| [DAT-001](#dat-001--modelo-y-calidad-de-datos-p0) | Normalizar datos y conservar procedencia | Datos | P0 | Hecho | `398f5f5` |
+| [DAT-002](#dat-002--carga-local-automática-de-torneos-p0) | Cargar automáticamente archivos locales | Datos | P0 | Hecho | `f90a265` |
+| [DAT-003](#dat-003--almacenamiento-relacional-local-sqlite-p0) | Persistir snapshots y listas en SQLite | Datos | P0 | Hecho | `398f5f5` |
+| [ANA-001](#ana-001--métricas-de-metajuego-p0) | Calcular presencia y cobertura | Analítica | P0 | Hecho | `ec05af0` |
+| [DASH-001](#dash-001--filtro-temporal-p0) | Filtrar por ventanas temporales | Dashboard | P0 | Hecho | `1dd48a1` |
+| [DASH-002](#dash-002--filtro-por-tipo-de-torneo-p0) | Filtrar por categoría de torneo | Dashboard | P0 | Hecho | `ec05af0` |
+| [DASH-003](#dash-003--dashboard-principal-p0) | Mostrar metajuego y evolución | Dashboard | P0 | Hecho | `ec05af0` |
+
+### Versión 1
+
+| ID | Descripción | Tipo | Prioridad | Estatus | Commit verificable |
+|---|---|---|---|---|---|
+| [DAT-004](#dat-004--importar-y-persistir-encuentros-suizos-p1-posterior-al-mvp) | Importar y persistir encuentros suizos | Datos | P1 | Hecho | `86fc233` |
+| [DASH-004](#dash-004--rediseño-del-dashboard-local-iteración-aprobada) | Rediseñar la vista local aprobada | Dashboard | P1 | To-do | `86fc233` |
+| [ANA-004](#ana-004--win-rate-suizo-por-arquetipo-p1-en-curso) | Calcular Win Rate por arquetipo | Analítica | P1 | In progress | Sin commit identificado |
+
+### Versiones futuras
+
+| ID | Descripción | Tipo | Prioridad | Estatus | Commit verificable |
+|---|---|---|---|---|---|
+| [ING-002](#ing-002--sincronización-manual-desde-la-web-p2-fuera-del-mvp) | Sincronizar torneos desde una fuente web | Ingesta | P2 | To-do | Sin commit identificado |
+| [AUTO-001](#auto-001--actualización-diaria-programada-p2) | Programar actualización diaria | Automatización | P2 | To-do | Sin commit identificado |
+| [PUB-001](#pub-001--despliegue-público-p2) | Publicar una versión de solo lectura | Publicación | P2 | To-do | Sin commit identificado |
+| [HIST-001](#hist-001--histórico-de-standard-p2-fase-avanzada) | Añadir resúmenes históricos | Histórico | P2 | To-do | Sin commit identificado |
+| [ANA-002](#ana-002--analítica-avanzada-y-predicción-p2-por-definir) | Explorar analítica avanzada | Analítica | P2 | Necesita aprobación | Sin commit identificado |
+| [ANA-003](#ana-003--revisión-manual-de-arquetipos-y-subarquetipos-p2) | Clasificar y dividir arquetipos por lista | Analítica | P2 | To-do | Sin commit identificado |
+
+**Vocabulario de estatus:** To-do, In progress, Necesita aprobación, Aprobado, Hecho, Bloqueado, Cancelado. **Tipo** identifica el ámbito indicado por el prefijo del requisito.
 
 ## Convenciones
 - **P0:** imprescindible para validar el producto.
@@ -194,6 +232,8 @@ Permitir que el propietario revise la etiqueta publicada de cada mazo y le asign
 **Dependencia y prioridad:** evolución posterior al MVP. La muestra incluye listas completas de los 32 mazos publicados de este evento, pero no todas las 52 participaciones; cualquier división manual debe basarse en revisar las cartas de cada lista y dejar claro ese límite de cobertura.
 
 ### DASH-004 — Rediseño del dashboard local (iteración aprobada)
+
+**Prioridad:** P1.
 
 **Objetivo:** facilitar la preparación de torneos desde el dashboard local.
 
