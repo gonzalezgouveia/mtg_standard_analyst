@@ -14,7 +14,10 @@ from src.data import (
     load_tournament_file,
     save_label_overrides,
 )
-from src.analytics import calculate_win_rate_by_archetype
+from src.analytics import (
+    calculate_win_rate_by_archetype,
+    calculate_win_rate_over_time,
+)
 from src.database import query_deck_cards, query_decks, query_match_results, sync_local_data
 
 ROOT = Path(__file__).parent
@@ -153,7 +156,11 @@ elif not filtered_data.empty:
     )
 if view.empty:
     st.info("No hay listas para el periodo y el tipo de torneo seleccionados.")
-presence_tab, evolution_tab = st.tabs(["Presencia", "Evolución"])
+selected_tournament_ids = sorted(view["tournament_id"].unique().tolist())
+match_rows = query_match_results(DATABASE_PATH, selected_tournament_ids)
+presence_tab, evolution_tab, win_rate_tab = st.tabs(
+    ["Presencia", "Evolución", "Win Rate"]
+)
 
 with presence_tab:
     st.subheader("Presencia")
@@ -189,8 +196,6 @@ with presence_tab:
             else "Sin datos",
             axis=1,
         )
-        selected_tournament_ids = sorted(view["tournament_id"].unique().tolist())
-        match_rows = query_match_results(DATABASE_PATH, selected_tournament_ids)
         match_counts, tournaments_with_matches = calculate_win_rate_by_archetype(
             match_rows, view
         )
@@ -358,4 +363,48 @@ with evolution_tab:
             use_container_width=True,
             hide_index=True,
             column_config={"Presencia (%)": st.column_config.NumberColumn(format="%.1f%%")},
+        )
+
+
+with win_rate_tab:
+    st.subheader("Win Rate por fecha")
+    if view.empty:
+        st.info("No hay listas para mostrar con estos filtros.")
+    else:
+        win_rate_evolution = calculate_win_rate_over_time(match_rows, view).rename(
+            columns={"tournament_date": "Fecha", "archetype_display": "Arquetipo"}
+        )
+        st.caption(
+            "Resultados suizos de listas vinculadas. El Win Rate divide las victorias "
+            "entre la suma de victorias y derrotas. Los empates quedan fuera del cálculo."
+        )
+        if win_rate_evolution["Win Rate"].notna().any():
+            win_rate_chart = px.line(
+                win_rate_evolution.assign(Fecha=pd.to_datetime(win_rate_evolution["Fecha"])),
+                x="Fecha",
+                y="Win Rate",
+                color="Arquetipo",
+                markers=True,
+                custom_data=["Victorias", "Derrotas"],
+                labels={"Fecha": "Fecha del torneo", "Win Rate": "Win Rate (%)"},
+            )
+            win_rate_chart.update_yaxes(range=[0, 100], ticksuffix="%")
+            win_rate_chart.update_traces(
+                connectgaps=False,
+                hovertemplate=(
+                    "%{fullData.name}<br>Fecha: %{x|%Y-%m-%d}<br>Win Rate: %{y:.1f}%"
+                    "<br>Victorias: %{customdata[0]}<br>Derrotas: %{customdata[1]}<extra></extra>"
+                ),
+            )
+            st.plotly_chart(win_rate_chart, use_container_width=True)
+        else:
+            st.info("No hay resultados suizos decisivos con estos filtros.")
+        st.dataframe(
+            win_rate_evolution.assign(
+                **{"Win Rate": win_rate_evolution["Win Rate"].map(
+                    lambda value: f"{value:.1f} %".replace(".", ",") if pd.notna(value) else "Sin datos"
+                )}
+            ),
+            use_container_width=True,
+            hide_index=True,
         )
