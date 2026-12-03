@@ -61,6 +61,11 @@ with st.sidebar:
         ["Ambos", "Standard Challenge", "Standard Showcase Challenge"],
         index=0,
     )
+    archetype_limit = st.selectbox(
+        "Arquetipos por presencia",
+        ["Todos", 5, 10],
+        help="Se aplica a Evolución, Win Rate y Mapa de calor.",
+    )
     st.header("Importar torneo")
     uploaded = st.file_uploader("Archivo CSV o JSON", type=["csv", "json"])
     if uploaded is not None and st.button("Importar archivo", type="primary"):
@@ -130,6 +135,14 @@ if category_label != "Ambos":
 filtered_data = filtered_data.drop(columns="_tournament_date")
 view = add_display_archetype(filtered_data, overrides)
 all_view = add_display_archetype(data.drop(columns="_tournament_date"), overrides)
+visible_archetypes: set[str] | None = None
+if archetype_limit != "Todos":
+    ranking = (
+        view.groupby("archetype_display", as_index=False)
+        .size()
+        .sort_values(["size", "archetype_display"], ascending=[False, True])
+    )
+    visible_archetypes = set(ranking.head(archetype_limit)["archetype_display"])
 loaded_keys = {deck_key(row) for _, row in all_view.iterrows()}
 orphaned_labels = set(overrides) - loaded_keys
 if orphaned_labels:
@@ -345,6 +358,8 @@ with evolution_tab:
         denominators = view.groupby("tournament_date").size()
         evolution["Denominador"] = evolution["Fecha"].map(denominators)
         evolution["Presencia (%)"] = evolution["Listas"] / evolution["Denominador"] * 100
+        if visible_archetypes is not None:
+            evolution = evolution[evolution["Arquetipo"].isin(visible_archetypes)].copy()
         evolution["Fecha"] = pd.to_datetime(evolution["Fecha"])
         evolution = evolution.sort_values(["Fecha", "Arquetipo"])
         evolution_chart = px.line(
@@ -370,7 +385,9 @@ with evolution_tab:
             column_config={"Presencia (%)": st.column_config.NumberColumn(format="%.1f%%")},
         )
 
-def render_matchups(matches: pd.DataFrame, decks: pd.DataFrame) -> None:
+def render_matchups(
+    matches: pd.DataFrame, decks: pd.DataFrame, visible_archetypes: set[str] | None
+) -> None:
     st.subheader("Enfrentamientos")
     st.caption("El Win Rate de cada celda corresponde al arquetipo de la columna contra el de la fila. El rango de fechas se aplica solo a esta matriz.")
     if matches.empty:
@@ -400,6 +417,16 @@ def render_matchups(matches: pd.DataFrame, decks: pd.DataFrame) -> None:
     if not results:
         st.info("No hay cruces con ambos arquetipos identificados en este rango.")
         return
+
+    if visible_archetypes is not None:
+        results = {
+            (opponent, archetype): result
+            for (opponent, archetype), result in results.items()
+            if opponent in visible_archetypes and archetype in visible_archetypes
+        }
+        if not results:
+            st.info("No hay cruces entre los arquetipos seleccionados en este rango.")
+            return
 
     archetypes = sorted({opponent for opponent, _ in results})
     empty = MatchupResult()
@@ -462,6 +489,10 @@ with win_rate_tab:
         win_rate_evolution = calculate_win_rate_over_time(match_rows, view).rename(
             columns={"tournament_date": "Fecha", "archetype_display": "Arquetipo"}
         )
+        if visible_archetypes is not None:
+            win_rate_evolution = win_rate_evolution[
+                win_rate_evolution["Arquetipo"].isin(visible_archetypes)
+            ]
         st.caption(
             "Resultados suizos de listas vinculadas. El Win Rate divide las victorias "
             "entre la suma de victorias y derrotas. Los empates quedan fuera del cálculo."
@@ -497,4 +528,4 @@ with win_rate_tab:
             hide_index=True,
         )
 with heatmap_tab:
-    render_matchups(all_match_rows, all_view)
+    render_matchups(all_match_rows, all_view, visible_archetypes)

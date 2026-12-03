@@ -30,6 +30,13 @@ CARD_OPTIONAL_FIELDS = (
     "source_url",
 )
 CARD_FIELDS = CARD_REQUIRED_FIELDS + CARD_OPTIONAL_FIELDS
+ARCHETYPE_CATEGORIES = {
+    "Boros Momo_Falcon_2 new": "Boros Momo",
+    "Dimir Midrange Milkshake_1 new": "Dimir Midrange",
+    "Dimir Reanimator_IlNano_4 new": "Dimir Reanimator",
+    "Jund Sacrifice_ZNT_2 new": "Jund Sacrifice",
+    "Selesnya Offense": "Selesnya Gearhulk",
+}
 
 
 class DataValidationError(ValueError):
@@ -238,8 +245,10 @@ def add_display_archetype(
     frame: pd.DataFrame, overrides: dict[str, str]
 ) -> pd.DataFrame:
     result = frame.copy()
-    result["archetype_display"] = result.apply(
+    labels = result.apply(
         lambda row: overrides.get(deck_key(row), "") or row["archetype"], axis=1
     )
-    result["archetype_display"] = result["archetype_display"].replace("", "Sin etiquetar")
+    result["archetype_display"] = labels.replace(ARCHETYPE_CATEGORIES).replace(
+        "", "Sin etiquetar"
+    )
     return result

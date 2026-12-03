@@ -53,8 +53,8 @@ Incorporar más torneos y afinar la lectura del metajuego con mejores agrupacion
 
 | ID | Descripción | Tipo | Prioridad | Estatus | Commit verificable |
 |---|---|---|---|---|---|
-| [ANA-007](#ana-007--consolidación-manual-de-etiquetas-de-arquetipo-p1) | Consolidar etiquetas variantes en una categoría común | Analítica | P1 | Aprobado | Sin commit identificado |
-| [DASH-005](#dash-005--selector-compartido-de-arquetipos-por-presencia-p1) | Limitar los arquetipos visibles según su presencia | Dashboard | P1 | Aprobado | Sin commit identificado |
+| [ANA-007](#ana-007--consolidación-manual-de-etiquetas-de-arquetipo-p1) | Consolidar etiquetas variantes en una categoría común | Analítica | P1 | Hecho | Sin commit identificado |
+| [DASH-005](#dash-005--selector-compartido-de-arquetipos-por-presencia-p1) | Limitar los arquetipos visibles según su presencia | Dashboard | P1 | Hecho | Sin commit identificado |
 | [ING-002](#ing-002--sincronización-manual-desde-la-web-p2-fuera-del-mvp) | Sincronizar torneos desde una fuente web | Ingesta | P2 | To-do | Sin commit identificado |
 | [ANA-003](#ana-003--revisión-manual-de-arquetipos-y-subarquetipos-p2) | Clasificar y dividir arquetipos por lista | Analítica | P2 | To-do | Sin commit identificado |
 | [HIST-001](#hist-001--histórico-de-standard-p3-fase-avanzada) | Añadir resúmenes históricos | Histórico | P3 | To-do | Sin commit identificado |
@@ -321,33 +321,39 @@ Permitir que el propietario revise la etiqueta publicada de cada mazo y le asign
 
 ### ANA-007 — Consolidación manual de etiquetas de arquetipo (P1)
 
-**Estado:** Aprobado para Versión 1.1.
+**Estado:** Hecho. El propietario revisó las agrupaciones en el dashboard local y confirmó el cierre.
 
 **Objetivo:** Reducir el ruido de etiquetas variantes mediante una categoría analítica común.
 
-**Criterios propuestos**
+**Criterios de aceptación**
 
-- Aplicar una correspondencia de etiqueta a categoría común revisada explícitamente por el propietario. Por ejemplo, «Dimir Reanimator New» se mostraría como «Dimir Reanimator».
+- Aplicar las correspondencias exactas aprobadas por el propietario. Primero se toma la etiqueta manual de la lista si existe, o la etiqueta de origen en su defecto. La correspondencia se aplica sobre la etiqueta resultante y los vacíos se muestran como «Sin etiquetar».
 - Conservar la etiqueta de origen y cada lista publicada con sus cartas como registros separados. Las etiquetas sin correspondencia aprobada conservan su categoría actual.
 - Usar la categoría común de forma consistente en Presencia, Evolución, Win Rate y Mapa de calor. La correspondencia se define de forma explícita, sin inferirla a partir de sufijos o cartas.
 - Mantener en [ANA-003](#ana-003--revisión-manual-de-arquetipos-y-subarquetipos-p2) la revisión y división por lista. El estudio de subvariantes según sus cartas corresponde a esa revisión.
 
-**Por confirmar:** Las etiquetas exactas de las variantes mencionadas de Boros Momo y, si se decide agruparlas, su categoría común.
+**Correspondencias aprobadas**
+
+| Etiqueta variante | Categoría común |
+|---|---|
+| `Boros Momo_Falcon_2 new` | Boros Momo |
+| `Dimir Midrange Milkshake_1 new` | Dimir Midrange |
+| `Dimir Reanimator_IlNano_4 new` | Dimir Reanimator |
+| `Jund Sacrifice_ZNT_2 new` | Jund Sacrifice |
+| `Selesnya Offense` | Selesnya Gearhulk |
 
 ### DASH-005 — Selector compartido de arquetipos por presencia (P1)
 
-**Estado:** Aprobado para Versión 1.1.
+**Estado:** Hecho. El propietario comprobó en el dashboard local las opciones «5» y «10» en Evolución, Win Rate y Mapa de calor y confirmó el cierre.
 
 **Objetivo:** Usar un selector compartido en Evolución, Win Rate y Mapa de calor para concentrar la vista en los arquetipos más presentes.
 
-**Criterios propuestos**
+**Criterios de aceptación**
 
-- Ofrecer «Todos», «5» y «10». «Todos» conserva la vista actual de cada pestaña.
+- Ofrecer «Todos», «5» y «10» en los filtros del dashboard. «Todos» conserva la vista actual de cada pestaña. Presencia muestra todos los arquetipos en las tres opciones.
 - Para «5» y «10», usar el mismo conjunto de arquetipos en las vistas participantes. Seleccionarlos por presencia descendente entre todas las listas publicadas que pasan los filtros generales vigentes, con desempate alfabético estable. La clasificación usa la presencia y las vistas mantienen sus porcentajes y denominadores originales al ocultar arquetipos.
 - Mantener «Sin etiquetar» en el denominador de presencia. Puede entrar en el conjunto seleccionado si su presencia lo sitúa entre los primeros. Win Rate y Mapa de calor mantienen sus reglas de disponibilidad de resultados. La matriz sigue requiriendo dos arquetipos identificados.
-- Aplicar el mismo conjunto a ambos ejes de la matriz. Como criterio inicial para revisar, el conjunto se define con los filtros generales y el rango propio de Mapa de calor determina qué cruces alimentan las celdas, sin cambiar la clasificación por presencia.
-
-**Por confirmar:** Si el selector se aplica también a Presencia y si el rango propio de Mapa de calor debe modificar la clasificación por presencia o seguir limitando solo los cruces de la matriz.
+- Aplicar el mismo conjunto a ambos ejes de la matriz. Los filtros generales determinan la clasificación por presencia. El rango propio de Mapa de calor determina los cruces que alimentan las celdas y el denominador de cobertura de la matriz.
 
 ## Descubrimiento pendiente para una fase posterior
 
