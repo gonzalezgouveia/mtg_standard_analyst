@@ -1,9 +1,11 @@
 from pathlib import Path
 from datetime import date
+from html import escape
 import re
 
 import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
 import streamlit as st
 
 from src.data import (
@@ -15,6 +17,8 @@ from src.data import (
     save_label_overrides,
 )
 from src.analytics import (
+    MatchupResult,
+    calculate_matchups,
     calculate_win_rate_by_archetype,
     calculate_win_rate_over_time,
 )
@@ -157,9 +161,10 @@ elif not filtered_data.empty:
 if view.empty:
     st.info("No hay listas para el periodo y el tipo de torneo seleccionados.")
 selected_tournament_ids = sorted(view["tournament_id"].unique().tolist())
-match_rows = query_match_results(DATABASE_PATH, selected_tournament_ids)
-presence_tab, evolution_tab, win_rate_tab = st.tabs(
-    ["Presencia", "Evolución", "Win Rate"]
+all_match_rows = query_match_results(DATABASE_PATH)
+match_rows = all_match_rows[all_match_rows["tournament_id"].isin(selected_tournament_ids)]
+presence_tab, evolution_tab, win_rate_tab, heatmap_tab = st.tabs(
+    ["Presencia", "Evolución", "Win Rate", "Mapa de calor"]
 )
 
 with presence_tab:
@@ -365,6 +370,89 @@ with evolution_tab:
             column_config={"Presencia (%)": st.column_config.NumberColumn(format="%.1f%%")},
         )
 
+def render_matchups(matches: pd.DataFrame, decks: pd.DataFrame) -> None:
+    st.subheader("Enfrentamientos")
+    st.caption("El Win Rate de cada celda corresponde al arquetipo de la columna contra el de la fila. El rango de fechas se aplica solo a esta matriz.")
+    if matches.empty:
+        st.info("No hay encuentros suizos registrados.")
+        return
+
+    match_dates = pd.to_datetime(matches["tournament_date"]).dt.date
+    bounds = (match_dates.min(), match_dates.max())
+    selected_range = st.date_input(
+        "Rango de fechas de los torneos",
+        value=bounds,
+        min_value=bounds[0],
+        max_value=bounds[1],
+        format="DD/MM/YYYY",
+        key="matchup_date_range",
+    )
+    if len(selected_range) != 2:
+        st.info("Selecciona la fecha de inicio y la de fin.")
+        return
+
+    selected = matches[match_dates.between(*selected_range)]
+    results, covered = calculate_matchups(selected, decks)
+    st.caption(
+        f"**Cobertura:** {covered} de {len(selected)} cruces suizos del rango "
+        "tienen ambos arquetipos identificados."
+    )
+    if not results:
+        st.info("No hay cruces con ambos arquetipos identificados en este rango.")
+        return
+
+    archetypes = sorted({opponent for opponent, _ in results})
+    empty = MatchupResult()
+    rates, missing, rate_labels, missing_labels, details = [], [], [], [], []
+    for opponent in archetypes:
+        rate_row, missing_row, rate_label_row, missing_label_row, detail_row = [], [], [], [], []
+        for archetype in archetypes:
+            result = results.get((opponent, archetype), empty)
+            rate = result.win_rate
+            rate_row.append(rate)
+            missing_row.append(1 if rate is None else None)
+            rate_label = f"{rate:.1f} %".replace(".", ",") if rate is not None else "Sin datos"
+            rate_label_row.append(f"{rate_label}<br>n={result.decisive}" if rate is not None else "")
+            missing_label_row.append(rate_label if rate is None else "")
+            if opponent == archetype:
+                # Each decisive mirror match has a winner and a loser of the same archetype.
+                breakdown = f"Cruces con una victoria y una derrota del mismo arquetipo: {result.decisive}"
+            else:
+                breakdown = f"Victorias: {result.wins}<br>Derrotas: {result.losses}"
+            detail_row.append(
+                f"<b>{escape(archetype)}</b> contra {escape(opponent)}<br>"
+                f"Win Rate: {rate_label}<br>Cruces decisivos: {result.decisive}<br>"
+                f"{breakdown}<br>Empates: {result.draws}"
+            )
+        rates.append(rate_row)
+        missing.append(missing_row)
+        rate_labels.append(rate_label_row)
+        missing_labels.append(missing_label_row)
+        details.append(detail_row)
+
+    heatmap = dict(
+        x=archetypes, y=archetypes, texttemplate="%{text}",
+        customdata=details, hovertemplate="%{customdata}<extra></extra>",
+        hoverongaps=False, xgap=1, ygap=1,
+    )
+    chart = go.Figure()
+    chart.add_trace(go.Heatmap(
+        z=missing, text=missing_labels, colorscale=["#d9dee4", "#d9dee4"], showscale=False,
+        textfont={"color": "#182230"}, **heatmap,
+    ))
+    chart.add_trace(go.Heatmap(
+        z=rates, text=rate_labels, zmin=0, zmax=100,
+        colorscale=["#eb9283", "#f7f3df", "#75b5d9"],
+        textfont={"color": "#182230"}, colorbar={"title": "Win Rate", "ticksuffix": "%"},
+        **heatmap,
+    ))
+    chart.update_xaxes(title="Arquetipo", type="category", tickangle=-45, automargin=True)
+    chart.update_yaxes(
+        title="Rival", type="category", autorange="reversed", scaleanchor="x", automargin=True,
+    )
+    chart.update_layout(height=max(450, min(1000, 40 * len(archetypes) + 180)))
+    st.plotly_chart(chart, use_container_width=True, key="matchup_heatmap")
+
 
 with win_rate_tab:
     st.subheader("Win Rate por fecha")
@@ -408,3 +496,5 @@ with win_rate_tab:
             use_container_width=True,
             hide_index=True,
         )
+with heatmap_tab:
+    render_matchups(all_match_rows, all_view)

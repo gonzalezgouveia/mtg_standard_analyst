@@ -673,22 +673,26 @@ def query_decks(database_path: str | Path) -> pd.DataFrame:
 
 
 def query_match_results(
-    database_path: str | Path, tournament_ids: list[str]
+    database_path: str | Path, tournament_ids: list[str] | None = None
 ) -> pd.DataFrame:
-    """Return Swiss match outcomes for the selected tournaments."""
+    """Return Swiss match outcomes and dates, optionally restricted to selected tournaments."""
     columns = [
-        "tournament_id", "player_a_deck_id", "player_b_deck_id", "result"
+        "tournament_id", "tournament_date", "player_a_deck_id", "player_b_deck_id", "result"
     ]
-    if not tournament_ids:
+    if tournament_ids == []:
         return pd.DataFrame(columns=columns)
+    tournament_filter = ""
+    if tournament_ids is not None:
+        tournament_filter = f"AND m.tournament_id IN ({','.join('?' for _ in tournament_ids)})"
     connection = connect_database(database_path)
     try:
         rows = connection.execute(
-            f"""SELECT tournament_id, player_a_deck_id, player_b_deck_id, result
-                FROM matches
-                WHERE phase = 'swiss' AND tournament_id IN ({','.join('?' for _ in tournament_ids)})
-                ORDER BY tournament_id, round, player_a_login_id, player_b_login_id""",
-            tuple(tournament_ids),
+            f"""SELECT m.tournament_id, t.tournament_date, m.player_a_deck_id,
+                       m.player_b_deck_id, m.result
+                FROM matches AS m JOIN tournaments AS t USING (tournament_id)
+                WHERE m.phase = 'swiss' {tournament_filter}
+                ORDER BY m.tournament_id, m.round, m.player_a_login_id, m.player_b_login_id""",
+            tuple(tournament_ids or ()),
         ).fetchall()
         return pd.DataFrame([dict(row) for row in rows], columns=columns)
     finally:

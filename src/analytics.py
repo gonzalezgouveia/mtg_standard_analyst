@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import pandas as pd
 
 
@@ -81,3 +83,60 @@ def calculate_win_rate_over_time(matches: pd.DataFrame, decks: pd.DataFrame) -> 
     decisive = evolution["Victorias"] + evolution["Derrotas"]
     evolution["Win Rate"] = evolution["Victorias"].div(decisive.where(decisive > 0)) * 100
     return evolution
+
+
+@dataclass
+class MatchupResult:
+    wins: int = 0
+    losses: int = 0
+    draws: int = 0
+    mirror_decisive: int = 0
+
+    @property
+    def decisive(self) -> int:
+        return self.wins + self.losses + self.mirror_decisive
+
+    @property
+    def win_rate(self) -> float | None:
+        if self.mirror_decisive:
+            return 50.0
+        if self.decisive:
+            return 100 * self.wins / self.decisive
+        return None
+
+
+def calculate_matchups(
+    matches: pd.DataFrame, decks: pd.DataFrame
+) -> tuple[dict[tuple[str, str], MatchupResult], int]:
+    """Return results keyed by (opponent, archetype) and count covered matches once."""
+    deck_labels = {
+        (deck.tournament_id, deck.deck_id): deck.archetype_display
+        for deck in decks.itertuples(index=False)
+        if deck.archetype_display and deck.archetype_display != "Sin etiquetar"
+    }
+    results: dict[tuple[str, str], MatchupResult] = {}
+    covered = 0
+    for match in matches.itertuples(index=False):
+        a = deck_labels.get((match.tournament_id, match.player_a_deck_id))
+        b = deck_labels.get((match.tournament_id, match.player_b_deck_id))
+        if a is None or b is None:
+            continue
+        covered += 1
+        a_result = results.setdefault((b, a), MatchupResult())
+        if a == b:
+            if match.result == "draw":
+                a_result.draws += 1
+            else:
+                a_result.mirror_decisive += 1
+            continue
+        b_result = results.setdefault((a, b), MatchupResult())
+        if match.result == "draw":
+            a_result.draws += 1
+            b_result.draws += 1
+        elif match.result == "player_a_win":
+            a_result.wins += 1
+            b_result.losses += 1
+        elif match.result == "player_b_win":
+            a_result.losses += 1
+            b_result.wins += 1
+    return results, covered
