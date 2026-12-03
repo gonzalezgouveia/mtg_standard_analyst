@@ -18,6 +18,8 @@ Los enlaces de requisito llevan a sus criterios detallados en este documento. Lo
 
 ### MVP — Ocho requisitos P0
 
+Primer dashboard local para analizar el metajuego de Standard con torneos importados.
+
 | ID | Descripción | Tipo | Prioridad | Estatus | Commit verificable |
 |---|---|---|---|---|---|
 | [ING-001](#ing-001--importar-archivos-manuales-de-torneos-p0) | Importar torneos mediante archivos locales | Ingesta | P0 | Hecho | `398f5f5` |
@@ -31,31 +33,51 @@ Los enlaces de requisito llevan a sus criterios detallados en este documento. Lo
 
 ### Versión 1
 
+Rediseño de Presencia e incorporación de resultados suizos para el Win Rate y el mapa de enfrentamientos.
+
+**Estado:** Cerrada. Sus cinco requisitos están hechos.
+
 | ID | Descripción | Tipo | Prioridad | Estatus | Commit verificable |
 |---|---|---|---|---|---|
 | [DAT-004](#dat-004--importar-y-persistir-encuentros-suizos-p1-posterior-al-mvp) | Importar y persistir encuentros suizos | Datos | P1 | Hecho | `86fc233` |
-| [DASH-004](#dash-004--rediseño-del-dashboard-local-iteración-aprobada) | Rediseñar la vista local aprobada | Dashboard | P1 | To-do | `86fc233` |
+| [DASH-004](#dash-004--rediseño-del-dashboard-local-iteración-aprobada) | Rediseñar la vista local aprobada | Dashboard | P1 | Hecho | `86fc233` |
 | [ANA-004](#ana-004--win-rate-suizo-por-arquetipo-p1-hecho) | Calcular Win Rate por arquetipo | Analítica | P1 | Hecho | `aa45640` |
 | [ANA-005](#ana-005--evolución-del-win-rate-por-arquetipo-p1) | Mostrar el Win Rate por fecha y arquetipo | Analítica | P1 | Hecho | `54b1ed7` |
 | [ANA-006](#ana-006--matriz-de-enfrentamientos-suizos-por-arquetipo-p1) | Mostrar una matriz de enfrentamientos suizos por arquetipo | Analítica | P1 | Hecho | `3b75fe3` |
+
+### Versión 1.1
+
+Incorporar más torneos y afinar la lectura del metajuego con mejores agrupaciones, filtros e histórico.
+
+**Orden sugerido:** Empezar por ANA-007 para que el selector de DASH-005 use categorías coherentes. ING-002 requiere validar la fuente antes de implementarse.
+
+| ID | Descripción | Tipo | Prioridad | Estatus | Commit verificable |
+|---|---|---|---|---|---|
+| [ANA-007](#ana-007--consolidación-manual-de-etiquetas-de-arquetipo-p1) | Consolidar etiquetas variantes en una categoría común | Analítica | P1 | Aprobado | Sin commit identificado |
+| [DASH-005](#dash-005--selector-compartido-de-arquetipos-por-presencia-p1) | Limitar los arquetipos visibles según su presencia | Dashboard | P1 | Aprobado | Sin commit identificado |
+| [ING-002](#ing-002--sincronización-manual-desde-la-web-p2-fuera-del-mvp) | Sincronizar torneos desde una fuente web | Ingesta | P2 | To-do | Sin commit identificado |
+| [ANA-003](#ana-003--revisión-manual-de-arquetipos-y-subarquetipos-p2) | Clasificar y dividir arquetipos por lista | Analítica | P2 | To-do | Sin commit identificado |
+| [HIST-001](#hist-001--histórico-de-standard-p3-fase-avanzada) | Añadir resúmenes históricos | Histórico | P3 | To-do | Sin commit identificado |
 
 ### Versiones futuras
 
 | ID | Descripción | Tipo | Prioridad | Estatus | Commit verificable |
 |---|---|---|---|---|---|
-| [ING-002](#ing-002--sincronización-manual-desde-la-web-p2-fuera-del-mvp) | Sincronizar torneos desde una fuente web | Ingesta | P2 | To-do | Sin commit identificado |
-| [AUTO-001](#auto-001--actualización-diaria-programada-p2) | Programar actualización diaria | Automatización | P2 | To-do | Sin commit identificado |
-| [PUB-001](#pub-001--despliegue-público-p2) | Publicar una versión de solo lectura | Publicación | P2 | To-do | Sin commit identificado |
-| [HIST-001](#hist-001--histórico-de-standard-p2-fase-avanzada) | Añadir resúmenes históricos | Histórico | P2 | To-do | Sin commit identificado |
-| [ANA-002](#ana-002--analítica-avanzada-y-predicción-p2-por-definir) | Explorar analítica avanzada | Analítica | P2 | Necesita aprobación | Sin commit identificado |
-| [ANA-003](#ana-003--revisión-manual-de-arquetipos-y-subarquetipos-p2) | Clasificar y dividir arquetipos por lista | Analítica | P2 | To-do | Sin commit identificado |
+| [AUTO-001](#auto-001--actualización-diaria-programada-p4) | Programar actualización diaria | Automatización | P4 | To-do | Sin commit identificado |
+| [PUB-001](#pub-001--despliegue-público-p4) | Publicar una versión de solo lectura | Publicación | P4 | To-do | Sin commit identificado |
+| [ANA-002](#ana-002--analítica-avanzada-y-predicción-p4-por-definir) | Explorar analítica avanzada | Analítica | P4 | Necesita aprobación | Sin commit identificado |
 
 **Vocabulario de estatus:** To-do, In progress, Necesita aprobación, Aprobado, Hecho, Bloqueado, Cancelado. **Tipo** identifica el ámbito indicado por el prefijo del requisito.
 
 ## Convenciones
-- **P0:** imprescindible para validar el producto.
-- **P1:** importante para la primera versión útil.
-- **P2:** evolución posterior.
+
+La versión indica en qué entrega se planifica el requisito. La prioridad indica cuánto aporta al objetivo de esa versión. El orden de trabajo y las dependencias indican qué conviene o hace falta resolver primero.
+
+- **P0:** imprescindible para el MVP (clasificación histórica).
+- **P1:** imprescindible para el objetivo de la versión.
+- **P2:** importante, se puede aplazar.
+- **P3:** deseable si hay capacidad.
+- **P4:** candidato de evolución posterior, sin compromiso de entrega.
 - Las funciones remotas están fuera del MVP aprobado y requieren validar las fuentes antes de priorizarse para una fase posterior.
 
 ## MVP — Requisitos y criterios de aceptación
@@ -248,16 +270,16 @@ Una prueba de Streamlit confirmó que una etiqueta manual se conserva cuando des
 
 ## Fases posteriores
 
-### AUTO-001 — Actualización diaria programada (P2)
+### AUTO-001 — Actualización diaria programada (P4)
 Reutiliza el proceso de sincronización y registra resultados y errores sin intervención del usuario.
 
-### PUB-001 — Despliegue público (P2)
+### PUB-001 — Despliegue público (P4)
 La aplicación puede alojarse en Internet y ofrecer consultas de solo lectura; las acciones de importación, actualización y administración quedan protegidas. Se evalúan costes, seguridad y licencias de datos.
 
-### HIST-001 — Histórico de Standard (P2, fase avanzada)
+### HIST-001 — Histórico de Standard (P3, fase avanzada)
 Pestaña independiente con resúmenes de arquetipos y evolución por periodos anteriores; no requiere explorar cada mazo en detalle. El almacenamiento en archivos Parquet u otro sistema de archivo se decidirá según necesidades reales.
 
-### ANA-002 — Analítica avanzada y predicción (P2, por definir)
+### ANA-002 — Analítica avanzada y predicción (P4, por definir)
 Explorar análisis estadísticos y modelos predictivos una vez validada la calidad y representatividad de los datos.
 
 ### ANA-003 — Revisión manual de arquetipos y subarquetipos (P2)
@@ -277,7 +299,9 @@ Permitir que el propietario revise la etiqueta publicada de cada mazo y le asign
 
 **Objetivo:** facilitar la preparación de torneos desde el dashboard local.
 
-**Estado:** Pendiente. La vista local ya implementa las pestañas **Presencia** y **Evolución**, la tabla de **Meta Share** y **Top 8**, y la ficha de arquetipo con cartas. **Presencia** incorpora el Win Rate de ANA-004.
+**Estado:** Hecho. El propietario confirmó la revisión de Presencia en el dashboard local.
+
+**Evidencia de cierre:** El propietario comprobó la ordenación numérica del porcentaje de Top 8, el tratamiento de los puestos ausentes y que la ficha abre la lista mejor clasificada entre las que tienen cartas. Una consulta en solo lectura a SQLite confirmó que el piloto del 20 al 24 de noviembre de 2026 contiene 190 listas publicadas. Para Jund Sacrifice, 3 de 17 listas quedaron en el Top 8 (17,6 %) y su Meta Share fue del 8,9 %.
 
 **Alcance aprobado:** mantener Streamlit, SQLite y Plotly en Evolución. Presencia es la pestaña inicial e incluye una tabla seleccionable con Arquetipo, Meta Share, Listas en Top 8, % de sus listas en Top 8 y Win rate; ordena por Meta Share descendente y desempate alfabético estable. Una fila por arquetipo, incluyendo «Sin etiquetar», y Meta Share sobre todas las listas publicadas en los filtros activos. Listas en Top 8 muestra «N de D» usando solo listas con puesto comparable en ese arquetipo; su porcentaje es una columna numérica ordenable y queda sin datos cuando no hay base comparable. Top 8 cuenta únicamente puestos finales explícitos del 1 al 8, sin inferir resultados de formatos ambiguos. Se aclara junto a la tabla que puestos faltantes/no comparables se excluyen del denominador y, al seleccionar un arquetipo afectado, se indica cuántas listas quedan excluidas. Para el piloto completo, Jund Sacrifice debe mostrar 3 de 17, 17,6 % y Meta Share 8,9 %. La columna Win rate presenta el cálculo de ANA-004 y permanece «Sin datos» cuando no hay resultados decisivos para el arquetipo en los filtros. La selección abre en la misma vista una ficha del arquetipo con la lista con cartas de mejor puesto numérico disponible en los filtros, mostrando posición, fecha, torneo, jugador cuando conste y cantidades por zona. Conserva filtros, etiquetado manual, importador y Evolución. La cobertura de participantes y el detalle general de listas no aparecen en Presencia.
 
@@ -292,6 +316,38 @@ Permitir que el propietario revise la etiqueta publicada de cada mazo y le asign
 - La ficha etiqueta el logro con puesto real, fecha, torneo y jugador si existe, y muestra cantidades de cartas del mazo principal y banquillo. Si no hay lista comparable con cartas, lo indica explícitamente.
 - La selección usa el arquetipo mostrado, incluidas etiquetas manuales, y las cartas se unen por `(tournament_id, deck_id)`.
 - Presencia no muestra el panel de cobertura ni el detalle general de listas. Se conservan filtros, etiquetado manual, importador y Evolución.
+
+## Requisitos adicionales de Versión 1.1
+
+### ANA-007 — Consolidación manual de etiquetas de arquetipo (P1)
+
+**Estado:** Aprobado para Versión 1.1.
+
+**Objetivo:** Reducir el ruido de etiquetas variantes mediante una categoría analítica común.
+
+**Criterios propuestos**
+
+- Aplicar una correspondencia de etiqueta a categoría común revisada explícitamente por el propietario. Por ejemplo, «Dimir Reanimator New» se mostraría como «Dimir Reanimator».
+- Conservar la etiqueta de origen y cada lista publicada con sus cartas como registros separados. Las etiquetas sin correspondencia aprobada conservan su categoría actual.
+- Usar la categoría común de forma consistente en Presencia, Evolución, Win Rate y Mapa de calor. La correspondencia se define de forma explícita, sin inferirla a partir de sufijos o cartas.
+- Mantener en [ANA-003](#ana-003--revisión-manual-de-arquetipos-y-subarquetipos-p2) la revisión y división por lista. El estudio de subvariantes según sus cartas corresponde a esa revisión.
+
+**Por confirmar:** Las etiquetas exactas de las variantes mencionadas de Boros Momo y, si se decide agruparlas, su categoría común.
+
+### DASH-005 — Selector compartido de arquetipos por presencia (P1)
+
+**Estado:** Aprobado para Versión 1.1.
+
+**Objetivo:** Usar un selector compartido en Evolución, Win Rate y Mapa de calor para concentrar la vista en los arquetipos más presentes.
+
+**Criterios propuestos**
+
+- Ofrecer «Todos», «5» y «10». «Todos» conserva la vista actual de cada pestaña.
+- Para «5» y «10», usar el mismo conjunto de arquetipos en las vistas participantes. Seleccionarlos por presencia descendente entre todas las listas publicadas que pasan los filtros generales vigentes, con desempate alfabético estable. La clasificación usa la presencia y las vistas mantienen sus porcentajes y denominadores originales al ocultar arquetipos.
+- Mantener «Sin etiquetar» en el denominador de presencia. Puede entrar en el conjunto seleccionado si su presencia lo sitúa entre los primeros. Win Rate y Mapa de calor mantienen sus reglas de disponibilidad de resultados. La matriz sigue requiriendo dos arquetipos identificados.
+- Aplicar el mismo conjunto a ambos ejes de la matriz. Como criterio inicial para revisar, el conjunto se define con los filtros generales y el rango propio de Mapa de calor determina qué cruces alimentan las celdas, sin cambiar la clasificación por presencia.
+
+**Por confirmar:** Si el selector se aplica también a Presencia y si el rango propio de Mapa de calor debe modificar la clasificación por presencia o seguir limitando solo los cruces de la matriz.
 
 ## Descubrimiento pendiente para una fase posterior
 

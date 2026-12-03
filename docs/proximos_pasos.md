@@ -6,7 +6,7 @@ El MVP local de MTG Standard Analyst está cerrado y validado. Puede servir como
 
 ### 1. Rediseñar el dashboard · v1.1.0 (versión orientativa)
 
-**Estado:** La vista local ya incorpora Presencia y Evolución. DASH-004 sigue pendiente en el backlog.
+**Estado:** DASH-004 está hecho. El propietario confirmó la revisión de la vista local.
 
 Presencia muestra una tabla de arquetipos con Meta Share, Top 8 y Win Rate suizo agregado, y permite abrir una ficha con la lista de mejor puesto que tenga cartas estructuradas. El alcance del rediseño está en DASH-004.
 

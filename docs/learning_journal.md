@@ -312,6 +312,12 @@ Este documento registra brevemente qué hacemos, qué aprendemos y cómo colabor
 
 **Resultado:** Cada función quedó en su propio commit y un tercer commit de documentación registró las referencias. Tras la confirmación del propietario, se marcaron ambos requisitos como «Hecho» en el backlog.
 
+### Entrada 025 — Cierre del rediseño local del dashboard (03/12/2026)
+
+**Estado:** DASH-004 cerrado en el backlog tras la confirmación del propietario.
+
+**Verificación:** El propietario comprobó en Presencia la ordenación numérica del porcentaje de Top 8, el tratamiento de los puestos ausentes y la apertura de la ficha con la lista mejor clasificada que tiene cartas. Por separado, una consulta a SQLite en solo lectura confirmó 190 listas publicadas en el piloto del 20 al 24 de noviembre. Jund Sacrifice tuvo 3 de 17 listas en Top 8 (17,6 %) y un Meta Share del 8,9 %.
+
 ## Plantilla de próximas entradas
 
 ### Entrada NNN — [Fase o hito] ([fecha])
