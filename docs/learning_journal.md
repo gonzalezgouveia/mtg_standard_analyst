@@ -300,6 +300,18 @@ Este documento registra brevemente qué hacemos, qué aprendemos y cómo colabor
 
 **Resultado y siguiente paso:** El README enlaza directamente a Planificación. AGENTS.md no cambió porque no se modificaron instrucciones permanentes. No hay un siguiente cambio requerido.
 
+### Entrada 024 — Win Rate suizo y matriz de enfrentamientos (03/12/2026)
+
+**Estado:** ANA-004 está cerrado y publicado. ANA-005 y ANA-006 están implementados en local y siguen en curso en el backlog. El propietario revisó el dashboard y dio una valoración general favorable.
+
+**Qué hicimos:** ANA-004 incorporó el Win Rate suizo agregado a Presencia, junto con victorias, derrotas, empates y una nota de cobertura. ANA-005 añadió un gráfico y una tabla por fecha en Win Rate. ANA-006 añadió una matriz que muestra el Win Rate del arquetipo de la columna contra el de la fila. Tras revisar la primera versión, el propietario pidió mover Enfrentamientos a la cuarta pestaña, Mapa de calor. Su rango de fechas es independiente del filtro general y por defecto incluye todas las fechas disponibles.
+
+**Decisiones y motivos:** Presencia y Win Rate cuentan resultados de listas vinculadas. La matriz necesita una lista activa y un arquetipo identificado en ambos lados del cruce. Sus celdas recíprocas muestran las dos perspectivas y la cobertura cuenta cada cruce físico una sola vez. Los empates quedan fuera del denominador.
+
+**Verificación:** En la consulta local de ANA-005, Jund Sacrifice obtuvo 66,7 % el 20 de noviembre (8 victorias y 4 derrotas) y 75 % el 21 de noviembre (18 y 6). En ANA-006, la consulta del piloto en solo lectura encontró 123 de 635 cruces con ambos arquetipos identificados, repartidos entre 25 arquetipos. En la base aislada se comprobaron las celdas recíprocas del 70 % y 30 %, con 10 cruces decisivos y un empate, la diagonal al 50 % con un cruce decisivo contado una vez, las celdas vacías y los vínculos ausentes. AppTest comprobó los extremos inclusivos del rango, la independencia del filtro, la cobertura y la navegación entre Win Rate y Mapa de calor. La suite existente pasó con 18 pruebas usando un directorio temporal nuevo.
+
+**Resultado y siguiente paso:** El backlog conserva ANA-005 y ANA-006 en curso hasta el cierre explícito. Se acordó guardar cada función en su propio commit y registrar las dos referencias en un tercer commit de documentación.
+
 ## Plantilla de próximas entradas
 
 ### Entrada NNN — [Fase o hito] ([fecha])

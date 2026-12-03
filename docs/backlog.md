@@ -4,6 +4,14 @@
 **Fecha:** 2 de diciembre de 2026
 **Estado:** MVP local cerrado. La planificación resume estatus y evidencia Git; los criterios detallados se conservan debajo.
 
+## Cómo arrancar Streamlit
+
+Desde la terminal de VS Code, en la carpeta del proyecto, ejecuta:
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run app.py
+```
+
 ## Planificación
 
 Los enlaces de requisito llevan a sus criterios detallados en este documento. Los hashes abreviados identifican commits locales cuyo contenido se contrastó con el historial; «Sin commit identificado» indica que no hay implementación atribuible en Git.
@@ -28,6 +36,8 @@ Los enlaces de requisito llevan a sus criterios detallados en este documento. Lo
 | [DAT-004](#dat-004--importar-y-persistir-encuentros-suizos-p1-posterior-al-mvp) | Importar y persistir encuentros suizos | Datos | P1 | Hecho | `86fc233` |
 | [DASH-004](#dash-004--rediseño-del-dashboard-local-iteración-aprobada) | Rediseñar la vista local aprobada | Dashboard | P1 | To-do | `86fc233` |
 | [ANA-004](#ana-004--win-rate-suizo-por-arquetipo-p1-hecho) | Calcular Win Rate por arquetipo | Analítica | P1 | Hecho | `aa45640` |
+| [ANA-005](#ana-005--evolución-del-win-rate-por-arquetipo-p1) | Mostrar el Win Rate por fecha y arquetipo | Analítica | P1 | In progress | `54b1ed7` |
+| [ANA-006](#ana-006--matriz-de-enfrentamientos-suizos-por-arquetipo-p1) | Mostrar una matriz de enfrentamientos suizos por arquetipo | Analítica | P1 | In progress | `3b75fe3` |
 
 ### Versiones futuras
 
@@ -141,6 +151,34 @@ Una prueba de Streamlit confirmó que una etiqueta manual se conserva cuando des
 - Los filtros de fecha y tipo de torneo son los mismos que los de Presencia y usan la fecha del torneo.
 - En una consulta o muestra que aísle los dos torneos del piloto, con las etiquetas originales de Jund, comprobar 26 victorias, 10 derrotas, 36 resultados decisivos y 72,2 %.
 - Conservar la métrica enfocada en resultados de listas: no deduplicar el resultado cuando las dos listas vinculadas del mismo arquetipo aportan cada una su resultado.
+
+### ANA-005 — Evolución del Win Rate por arquetipo (P1)
+
+**Estado:** In progress. Implementado en local y pendiente de cierre explícito. Depende de [ANA-004](#ana-004--win-rate-suizo-por-arquetipo-p1-hecho). [Comprobaciones](learning_journal.md#entrada-024--win-rate-suizo-y-matriz-de-enfrentamientos-03122026).
+
+**Objetivo:** Añadir una pestaña «Win Rate» junto a «Presencia» y «Evolución», con un gráfico y una tabla por fecha del torneo para consultar cómo cambia el Win Rate suizo de cada arquetipo.
+
+**Criterios de aceptación:**
+- Aplicar los filtros vigentes de fecha y tipo de torneo y reutilizar las reglas de ANA-004 para vincular resultados a listas y resolver su arquetipo efectivo.
+- Si varios torneos seleccionados coinciden en una fecha, sumar las victorias y derrotas por arquetipo antes de calcular el porcentaje. Mostrar ambos recuentos en la tabla. Los empates quedan fuera del denominador.
+- Si un arquetipo no tiene resultados decisivos en una fecha de la selección, mostrar «Sin datos» en la tabla y dejar un hueco en el gráfico.
+
+### ANA-006 — Matriz de enfrentamientos suizos por arquetipo (P1)
+
+**Estado:** In progress. Implementado en local y pendiente de cierre explícito. Depende de los encuentros persistidos por [DAT-004](#dat-004--importar-y-persistir-encuentros-suizos-p1-posterior-al-mvp). [Comprobaciones](learning_journal.md#entrada-024--win-rate-suizo-y-matriz-de-enfrentamientos-03122026).
+
+**Objetivo:** Comparar el rendimiento de cada pareja de arquetipos mediante un mapa de calor cuadrado, con los mismos arquetipos en filas y columnas. Cada celda representa el Win Rate del arquetipo de la columna contra el de la fila.
+
+**Criterios de aceptación**
+
+- Mostrar «Enfrentamientos» en la cuarta pestaña principal, «Mapa de calor», después de «Presencia», «Evolución» y «Win Rate».
+- Incluir todas las fechas disponibles por defecto y permitir acotar la selección con un rango de fechas del torneo.
+- Usar los cruces suizos persistidos en SQLite que tengan una lista activa y un arquetipo identificado en ambos lados del encuentro. Aplicar las etiquetas manuales vigentes. Un cruce con un solo arquetipo identificado queda fuera de las celdas.
+- Sumar las victorias y las derrotas de los cruces seleccionados de cada pareja antes de calcular `victorias / (victorias + derrotas)`. Registrar los empates aparte y excluirlos del denominador.
+- Mostrar el porcentaje y el número de cruces decisivos en cada celda, con una escala de color centrada en 50 %. Mostrar en el detalle las victorias, derrotas y empates desde la perspectiva del arquetipo de la columna. Sin cruces decisivos, la celda es gris y muestra «Sin datos».
+- Cada cruce decisivo entre arquetipos diferentes aporta resultados recíprocos. En la diagonal, mostrar 50 % si hay cruces decisivos y contar cada cruce una vez para el tamaño de muestra.
+- Mostrar la cobertura como cruces del filtro con ambos arquetipos identificados frente a todos los cruces suizos del filtro. Contar cada encuentro una sola vez en la cobertura.
+- En una muestra con 7 victorias de Jund, 3 derrotas y 1 empate frente a Azorius, la celda de la columna Jund y fila Azorius muestra 70 %, y la recíproca, 30 %. Ambas muestran 10 cruces decisivos y el detalle registra 1 empate.
 
 ### DAT-001 — Modelo y calidad de datos (P0)
 **Aceptación:**

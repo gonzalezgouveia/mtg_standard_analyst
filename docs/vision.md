@@ -40,7 +40,7 @@ Unificar datos de torneos publicados, limpiarlos, clasificarlos y transformarlos
 - Publicación web o acceso público.
 
 ### Evolución posterior
-- Importación local de capturas publicadas de encuentros suizos, con procedencia por evento; analizar resultados por arquetipo y Win Rate solo después de validar cobertura, orientación, vínculos de listas y denominadores. No implica descarga remota ni automatización de red.
+- La importación local de encuentros suizos conserva la procedencia por evento y alimenta el Win Rate agregado por arquetipo. La evolución temporal y los enfrentamientos entre arquetipos amplían ese análisis en Versión 1. El backlog define la cobertura, la orientación, los vínculos de listas y los denominadores. La descarga remota y la automatización quedan fuera de este alcance.
 - Actualización diaria programada reutilizando la lógica de sincronización manual.
 - Publicación web con consultas públicas y operaciones administrativas protegidas.
 - Pestaña «Histórico de Standard» con visualizaciones resumidas por periodos, sin detalle exhaustivo de mazos.

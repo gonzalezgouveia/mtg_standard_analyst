@@ -6,13 +6,15 @@ El MVP local de MTG Standard Analyst está cerrado y validado. Puede servir como
 
 ### 1. Rediseñar el dashboard · v1.1.0 (versión orientativa)
 
-**Estado:** Implementado en la vista local; Win Rate queda pendiente de integración analítica.
+**Estado:** La vista local ya incorpora Presencia y Evolución. DASH-004 sigue pendiente en el backlog.
 
-Presencia y Evolución están separadas en pestañas. Presencia muestra una tabla de arquetipos con Meta Share y Top 8, y permite abrir una ficha con la lista de mejor puesto que tenga cartas estructuradas. La tabla deja Win Rate como «Sin datos» hasta agregar los resultados persistidos por arquetipo y filtros. El alcance y las reglas están en DASH-004.
+Presencia muestra una tabla de arquetipos con Meta Share, Top 8 y Win Rate suizo agregado, y permite abrir una ficha con la lista de mejor puesto que tenga cartas estructuradas. El alcance del rediseño está en DASH-004.
 
 ### Encuentros suizos y Win Rate · DAT-004
 
-**Estado:** El importador y el piloto local ya están implementados. Queda pendiente integrar el cálculo de Win Rate en la vista y validar sus métricas frente a los cruces publicados.
+**Estado:** DAT-004 y el Win Rate agregado de ANA-004 están hechos. ANA-005 y ANA-006 están implementados en local y siguen en curso en el backlog.
+
+La pestaña Win Rate añade el gráfico y la tabla por fecha del torneo. Mapa de calor compara el Win Rate del arquetipo de la columna contra el de la fila, con un rango de fechas propio y un indicador de cobertura de cruces.
 
 El CSV local de MyMTGO contiene 635 cruces suizos de dos torneos. La base los conserva por evento con los dos participantes, marcadores de juegos, resultado y procedencia, incluidos los rivales sin lista local. No incluye byes, abandonos ni eliminatorias. La fuente y el alcance están en [`data/matches/README.md`](../data/matches/README.md).
 

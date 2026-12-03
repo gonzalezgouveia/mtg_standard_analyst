@@ -2,7 +2,9 @@
 
 Herramienta local para ayudarte a preparar torneos de Magic: The Gathering Standard mediante el análisis de listas publicadas. El MVP usa SQLite como almacenamiento relacional persistente e importa CSV/JSON desde `data/`. El dashboard incluye filtros por fecha y tipo, presencia de arquetipos, cobertura de participantes y evolución por fecha.
 
-El piloto local reúne 190 listas publicadas de seis torneos de MTGO celebrados del 20 al 24 de noviembre de 2026. Incluye cartas estructuradas para las 32 listas del torneo original y 635 encuentros suizos publicados para dos eventos del 20 y 21 de noviembre. La interfaz local organiza Presencia y Evolución en pestañas; Presencia incluye Meta Share, Top 8 y una ficha de arquetipo con cartas. Win Rate sigue pendiente de análisis agregado, aunque sus cruces ya están persistidos. El backlog recoge los límites y la verificación de datos. Los archivos de datos se mantienen localmente y no se versionan con Git. La consulta remota y la publicación web siguen fuera de alcance.
+El piloto local reúne 190 listas publicadas de seis torneos de MTGO celebrados del 20 al 24 de noviembre de 2026. Incluye cartas estructuradas para las 32 listas del torneo original y 635 encuentros suizos publicados para dos eventos del 20 y 21 de noviembre. Los archivos de datos se mantienen localmente y no se versionan con Git.
+
+Presencia muestra Meta Share, Top 8, Win Rate suizo agregado y una ficha de arquetipo con cartas. Evolución muestra la presencia por fecha. Win Rate muestra el rendimiento suizo por fecha y arquetipo. Mapa de calor compara arquetipos con su propio rango de fechas y requiere que ambos lados del cruce tengan una lista activa con arquetipo identificado. El backlog recoge los límites y la verificación de datos. La consulta remota y la publicación web siguen fuera de alcance.
 
 ## Requisitos y ejecución
 
