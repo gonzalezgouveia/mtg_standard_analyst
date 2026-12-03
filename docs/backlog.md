@@ -36,8 +36,8 @@ Los enlaces de requisito llevan a sus criterios detallados en este documento. Lo
 | [DAT-004](#dat-004--importar-y-persistir-encuentros-suizos-p1-posterior-al-mvp) | Importar y persistir encuentros suizos | Datos | P1 | Hecho | `86fc233` |
 | [DASH-004](#dash-004--rediseño-del-dashboard-local-iteración-aprobada) | Rediseñar la vista local aprobada | Dashboard | P1 | To-do | `86fc233` |
 | [ANA-004](#ana-004--win-rate-suizo-por-arquetipo-p1-hecho) | Calcular Win Rate por arquetipo | Analítica | P1 | Hecho | `aa45640` |
-| [ANA-005](#ana-005--evolución-del-win-rate-por-arquetipo-p1) | Mostrar el Win Rate por fecha y arquetipo | Analítica | P1 | In progress | `54b1ed7` |
-| [ANA-006](#ana-006--matriz-de-enfrentamientos-suizos-por-arquetipo-p1) | Mostrar una matriz de enfrentamientos suizos por arquetipo | Analítica | P1 | In progress | `3b75fe3` |
+| [ANA-005](#ana-005--evolución-del-win-rate-por-arquetipo-p1) | Mostrar el Win Rate por fecha y arquetipo | Analítica | P1 | Hecho | `54b1ed7` |
+| [ANA-006](#ana-006--matriz-de-enfrentamientos-suizos-por-arquetipo-p1) | Mostrar una matriz de enfrentamientos suizos por arquetipo | Analítica | P1 | Hecho | `3b75fe3` |
 
 ### Versiones futuras
 
@@ -154,7 +154,7 @@ Una prueba de Streamlit confirmó que una etiqueta manual se conserva cuando des
 
 ### ANA-005 — Evolución del Win Rate por arquetipo (P1)
 
-**Estado:** In progress. Implementado en local y pendiente de cierre explícito. Depende de [ANA-004](#ana-004--win-rate-suizo-por-arquetipo-p1-hecho). [Comprobaciones](learning_journal.md#entrada-024--win-rate-suizo-y-matriz-de-enfrentamientos-03122026).
+**Estado:** Hecho. Depende de [ANA-004](#ana-004--win-rate-suizo-por-arquetipo-p1-hecho). [Comprobaciones](learning_journal.md#entrada-024--win-rate-suizo-y-matriz-de-enfrentamientos-03122026).
 
 **Objetivo:** Añadir una pestaña «Win Rate» junto a «Presencia» y «Evolución», con un gráfico y una tabla por fecha del torneo para consultar cómo cambia el Win Rate suizo de cada arquetipo.
 
@@ -165,7 +165,7 @@ Una prueba de Streamlit confirmó que una etiqueta manual se conserva cuando des
 
 ### ANA-006 — Matriz de enfrentamientos suizos por arquetipo (P1)
 
-**Estado:** In progress. Implementado en local y pendiente de cierre explícito. Depende de los encuentros persistidos por [DAT-004](#dat-004--importar-y-persistir-encuentros-suizos-p1-posterior-al-mvp). [Comprobaciones](learning_journal.md#entrada-024--win-rate-suizo-y-matriz-de-enfrentamientos-03122026).
+**Estado:** Hecho. Depende de los encuentros persistidos por [DAT-004](#dat-004--importar-y-persistir-encuentros-suizos-p1-posterior-al-mvp). [Comprobaciones](learning_journal.md#entrada-024--win-rate-suizo-y-matriz-de-enfrentamientos-03122026).
 
 **Objetivo:** Comparar el rendimiento de cada pareja de arquetipos mediante un mapa de calor cuadrado, con los mismos arquetipos en filas y columnas. Cada celda representa el Win Rate del arquetipo de la columna contra el de la fila.
 

@@ -12,7 +12,7 @@ Presencia muestra una tabla de arquetipos con Meta Share, Top 8 y Win Rate suizo
 
 ### Encuentros suizos y Win Rate · DAT-004
 
-**Estado:** DAT-004 y el Win Rate agregado de ANA-004 están hechos. ANA-005 y ANA-006 están implementados en local y siguen en curso en el backlog.
+**Estado:** DAT-004 y los requisitos de Win Rate ANA-004, ANA-005 y ANA-006 están hechos.
 
 La pestaña Win Rate añade el gráfico y la tabla por fecha del torneo. Mapa de calor compara el Win Rate del arquetipo de la columna contra el de la fila, con un rango de fechas propio y un indicador de cobertura de cruces.
 

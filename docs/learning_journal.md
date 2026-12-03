@@ -302,7 +302,7 @@ Este documento registra brevemente qué hacemos, qué aprendemos y cómo colabor
 
 ### Entrada 024 — Win Rate suizo y matriz de enfrentamientos (03/12/2026)
 
-**Estado:** ANA-004 está cerrado y publicado. ANA-005 y ANA-006 están implementados en local y siguen en curso en el backlog. El propietario revisó el dashboard y dio una valoración general favorable.
+**Estado:** ANA-004 está cerrado y publicado. El propietario revisó el dashboard, dio una valoración general favorable y confirmó el cierre de ANA-005 y ANA-006.
 
 **Qué hicimos:** ANA-004 incorporó el Win Rate suizo agregado a Presencia, junto con victorias, derrotas, empates y una nota de cobertura. ANA-005 añadió un gráfico y una tabla por fecha en Win Rate. ANA-006 añadió una matriz que muestra el Win Rate del arquetipo de la columna contra el de la fila. Tras revisar la primera versión, el propietario pidió mover Enfrentamientos a la cuarta pestaña, Mapa de calor. Su rango de fechas es independiente del filtro general y por defecto incluye todas las fechas disponibles.
 
@@ -310,7 +310,7 @@ Este documento registra brevemente qué hacemos, qué aprendemos y cómo colabor
 
 **Verificación:** En la consulta local de ANA-005, Jund Sacrifice obtuvo 66,7 % el 20 de noviembre (8 victorias y 4 derrotas) y 75 % el 21 de noviembre (18 y 6). En ANA-006, la consulta del piloto en solo lectura encontró 123 de 635 cruces con ambos arquetipos identificados, repartidos entre 25 arquetipos. En la base aislada se comprobaron las celdas recíprocas del 70 % y 30 %, con 10 cruces decisivos y un empate, la diagonal al 50 % con un cruce decisivo contado una vez, las celdas vacías y los vínculos ausentes. AppTest comprobó los extremos inclusivos del rango, la independencia del filtro, la cobertura y la navegación entre Win Rate y Mapa de calor. La suite existente pasó con 18 pruebas usando un directorio temporal nuevo.
 
-**Resultado y siguiente paso:** El backlog conserva ANA-005 y ANA-006 en curso hasta el cierre explícito. Se acordó guardar cada función en su propio commit y registrar las dos referencias en un tercer commit de documentación.
+**Resultado:** Cada función quedó en su propio commit y un tercer commit de documentación registró las referencias. Tras la confirmación del propietario, se marcaron ambos requisitos como «Hecho» en el backlog.
 
 ## Plantilla de próximas entradas
 
